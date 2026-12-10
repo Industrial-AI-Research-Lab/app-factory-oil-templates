@@ -1,73 +1,15 @@
 import asyncio
 import hashlib
 import json
-from pathlib import Path
 
 import httpx
 import pytest
-from pydantic import ValidationError
+from report_support import request_data
 
 from app import render_workers
 from app.errors import ReportError
 from app.models import RenderReportRequest
 from app.report_tool import canonical_json_bytes, render_report_impl
-
-
-def request_data():
-    report_data = json.loads(
-        (Path(__file__).parent / "fixtures" / "small.json").read_text()
-    )
-    return {
-        "report_data": report_data,
-        "template_id": "knowledge",
-        "template_version": "1.0.0",
-        "outputs": [
-            {
-                "format": "pdf",
-                "filename": "report.pdf",
-                "content_type": "application/pdf",
-                "upload_url": "https://uploads.test/pdf?signature=pdf",
-            }
-        ],
-        "manifest_upload_url": "https://uploads.test/manifest?signature=manifest",
-    }
-
-
-def test_request_accepts_expected_result_checksum():
-    request = RenderReportRequest.model_validate(
-        {**request_data(), "expected_result_sha256": "a" * 64}
-    )
-
-    assert request.expected_result_sha256 == "a" * 64
-
-
-@pytest.mark.parametrize(
-    "overrides",
-    [
-        pytest.param({}, id="omitted"),
-        pytest.param({"expected_result_sha256": None}, id="explicit_none"),
-    ],
-)
-def test_request_accepts_missing_or_none_expected_result_checksum(overrides):
-    request = RenderReportRequest.model_validate({**request_data(), **overrides})
-
-    assert request.expected_result_sha256 is None
-
-
-@pytest.mark.parametrize(
-    "checksum",
-    [
-        pytest.param("", id="empty"),
-        pytest.param("A" * 64, id="uppercase"),
-        pytest.param("a" * 63, id="wrong_length"),
-        pytest.param(b"a" * 64, id="coercible_bytes"),
-    ],
-)
-def test_request_rejects_malformed_expected_result_checksum(checksum):
-    with pytest.raises(ValidationError):
-        RenderReportRequest.model_validate(
-            {**request_data(), "expected_result_sha256": checksum}
-        )
 
 
 @pytest.mark.asyncio

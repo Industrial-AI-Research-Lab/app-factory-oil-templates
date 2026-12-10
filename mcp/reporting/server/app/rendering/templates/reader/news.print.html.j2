@@ -1,0 +1,141 @@
+{% import "reader/macros.html.j2" as ui with context -%}
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>{{ data.title }}</title>
+<style>:root { --accent: {{ style.accent }}; }
+{{ assets.print_css }}</style></head>
+<body>
+<header>
+<h1>{{ data.title }}</h1>
+<p class="meta">{{ style.heading }} · результат {{ data.result_id }} · версия {{ data.result_version }}</p>
+<p class="question">{{ p.question }}</p>
+<dl class="facts">
+<dt>Период</dt><dd>{{ p.period.start or "без начала" }} — {{ p.period.end or "без окончания" }}</dd>
+<dt>Режим поиска</dt><dd>{{ labels.topic.get(p.topic, p.topic) }}</dd>
+<dt>Только домены</dt><dd>{{ ui.list_or_missing(p.domains.include) }}</dd>
+{% if p.domains.exclude %}<dt>Исключены домены</dt><dd>{{ p.domains.exclude|join(", ") }}</dd>{% endif %}
+<dt>Публикации</dt><dd>включено {{ p.counts.include }} из {{ p.counts.publications }}{% if p.counts.uncertain %}, не определено {{ p.counts.uncertain }}{% endif %}{% if p.counts.exclude %}, исключено {{ p.counts.exclude }}{% endif %}</dd>
+<dt>События</dt><dd>{{ p.counts.events }}</dd>
+</dl>
+</header>
+
+<section class="findings">
+<h2>Главное</h2>
+{% if p.events %}<ol>
+{% for event in p.events %}<li><a href="#event-{{ event.number }}">{{ event.description }}</a>
+<span class="meta">{{ labels.evidence_level[event.evidence_level] }} · дата события: {{ ui.value(event.time) }} · источники {{ ui.cites(event.source_numbers) }}</span></li>
+{% endfor %}</ol>
+{% else %}<p>В результате нет событий: включённые публикации не подтвердили ни одного события.</p>{% endif %}
+<h3>Существенные ограничения</h3>
+{{ ui.limitation_list(p.limitations, "Ограничения на уровне результата не указаны.") }}
+{% if p.counts.unresolved_notes %}<p>Нерешённых замечаний рецензента: {{ p.counts.unresolved_notes }} — см. приложение В.</p>{% endif %}
+</section>
+
+{% if p.events %}<section>
+<h2>События</h2>
+{% for event in p.events %}<article class="event" id="event-{{ event.number }}">
+<h3><span class="num">{{ event.number }}</span>{{ event.description }}</h3>
+<dl class="attrs">
+<dt>Технология</dt><dd>{{ event.technology }}</dd>
+<dt>Задача</dt><dd>{{ event.task }}</dd>
+<dt>Объект</dt><dd>{{ ui.value(event.object) }}</dd>
+<dt>Дата события</dt><dd>{{ ui.value(event.time) }}</dd>
+<dt>Уровень доказательности</dt><dd>{{ labels.evidence_level[event.evidence_level] }}</dd>
+<dt>Компании</dt><dd>{{ ui.companies(event.companies) }}</dd>
+<dt>Стадия внедрения</dt><dd>{{ ui.adoption(event.adoption) }}</dd>
+<dt>Категории</dt><dd>{{ ui.list_or_missing(event.categories) }}</dd>
+</dl>
+{% for item in event.evidence %}<figure class="quote">
+<blockquote>{{ item.preview }}{% if item.truncated %} …{% endif %}</blockquote>
+<figcaption>{{ ui.cite(item.source_number) }} {{ ui.source_title(item.source_number) }}{% if item.truncated %} · <a class="page-ref" href="#evidence-{{ event.number }}-{{ loop.index }}">полная цитата в приложении А</a>{% endif %}</figcaption>
+</figure>{% endfor %}
+{% if event.limitations %}<p class="event-limits"><strong>Ограничения:</strong> {{ event.limitations|join("; ") }}</p>{% endif %}
+<p class="appendix-link"><a class="page-ref" href="#appendix-event-{{ event.number }}">Доказательства и основание объединения — приложение А.{{ event.number }}</a></p>
+</article>
+{% endfor %}</section>{% endif %}
+
+<section>
+<h2>Источники</h2>
+{% if p.sources %}<ol class="source-list">
+{% for source in p.sources %}<li id="source-{{ source.number }}"><span class="num">[{{ source.number }}]</span>{% if source.url %}<a href="{{ source.url }}">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}
+<span class="meta">{{ source.domain or "ссылка недоступна" }} · дата публикации: {{ ui.value(source.published_date) }}{% if source.date_basis %} ({{ labels.date_basis[source.date_basis] }}){% endif %} · {{ labels.decision[source.decision] }}</span>
+{{ source.reason }}
+{% if source.url %}<span class="url">{{ source.url }}</span>{% endif %}
+</li>{% endfor %}
+</ol>{% else %}<p class="missing">Источников нет.</p>{% endif %}
+</section>
+
+<section class="appendix">
+<h2>Приложение А. Доказательства по событиям</h2>
+{% for event in p.events %}<article id="appendix-event-{{ event.number }}">
+<h3>А.{{ event.number }}. {{ event.description }}</h3>
+{% for item in event.evidence %}<figure class="quote full" id="evidence-{{ event.number }}-{{ loop.index }}">
+<blockquote>{{ item.quote }}</blockquote>
+<figcaption>{{ ui.cite(item.source_number) }} {{ ui.source_title(item.source_number) }} · дословная цитата из сохранённого источника; полный текст доступен по ссылке на первоисточник</figcaption>
+</figure>{% endfor %}
+{{ ui.attributed_quotes(event) }}
+<p><strong>Основание объединения:</strong> {{ event.merge_reason }}</p>
+<p class="back"><a href="#event-{{ event.number }}">← к событию {{ event.number }}</a></p>
+</article>{% else %}<p class="missing">Событий нет.</p>{% endfor %}
+</section>
+
+<section class="appendix">
+<h2>Приложение Б. Решения по публикациям</h2>
+{% for source in p.sources %}<article id="decision-{{ source.number }}">
+<h3>[{{ source.number }}] {{ source.title }}</h3>
+<dl class="attrs">
+<dt>Решение</dt><dd>{{ labels.decision[source.decision] }} — {{ source.reason }}</dd>
+<dt>Категории</dt><dd>{{ ui.list_or_missing(source.categories) }}</dd>
+<dt>Дата публикации</dt><dd>{{ ui.value(source.published_date) }}{% if source.date_basis %} ({{ labels.date_basis[source.date_basis] }}){% endif %}</dd>
+<dt>Дата на странице</dt><dd>{{ ui.value(source.extract_date) }}</dd>
+<dt>Дата в поиске</dt><dd>{{ ui.value(source.search_date) }}</dd>
+{% if source.date_limitation %}<dt>Надёжность даты</dt><dd>{{ source.date_limitation }}</dd>{% endif %}
+<dt>События</dt><dd>{% for number in source.event_numbers %}<a href="#event-{{ number }}">{{ number }}</a>{% if not loop.last %}, {% endif %}{% else %}<span class="missing">не связана с событиями</span>{% endfor %}</dd>
+</dl>
+{% for item in source.evidence %}<figure class="quote full"><blockquote>{{ item.quote }}</blockquote><figcaption>Цитата-основание решения</figcaption></figure>{% endfor %}
+{% if source.limitations %}<p><strong>Ограничения:</strong> {{ source.limitations|join("; ") }}</p>{% endif %}
+<p class="back"><a href="#source-{{ source.number }}">← к списку источников</a></p>
+</article>{% else %}<p class="missing">Публикаций нет.</p>{% endfor %}
+</section>
+
+<section class="appendix">
+<h2>Приложение В. Рецензия</h2>
+<p>Циклов коррекции: {{ p.review.correction_cycle }}.</p>
+{% for note in p.review.notes %}<article>
+<h3>{{ note.id }} · {{ labels.resolution[note.resolution] }}</h3>
+<p><strong>Замечание:</strong> {{ note.issue }}</p>
+<p><strong>Действие:</strong> {{ note.action }}</p>
+<p><strong>Итог:</strong> {{ note.resolution_reason }}</p>
+<p class="meta">События: {% for item in note.events %}{% if item.number %}<a href="#event-{{ item.number }}">{{ item.number }}</a>{% else %}{{ item.event_id }} (объединено или удалено){% endif %}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %} · источники {{ ui.cites(note.source_numbers) }}</p>
+</article>{% else %}<p class="missing">Замечаний рецензента нет.</p>{% endfor %}
+{% if p.review.date_assessments %}<h3>Проверка дат</h3><ul class="limits">
+{% for item in p.review.date_assessments %}<li>{{ ui.cite(item.source_number) }} {{ labels.assessment[item.assessment] }}: {{ item.reason }}</li>{% endfor %}</ul>{% endif %}
+</section>
+
+<section class="appendix">
+<h2>Приложение Г. Методика</h2>
+<dl class="attrs">
+<dt>Запрос</dt><dd>{{ p.question }}</dd>
+<dt>Режим поиска</dt><dd>{{ labels.topic.get(p.topic, p.topic) }}</dd>
+<dt>Период</dt><dd>{{ p.period.start or "без начала" }} — {{ p.period.end or "без окончания" }}</dd>
+<dt>Только домены</dt><dd>{{ ui.list_or_missing(p.domains.include) }}</dd>
+<dt>Исключены домены</dt><dd>{{ ui.list_or_missing(p.domains.exclude) }}</dd>
+<dt>Форматы</dt><dd>{{ p.formats|join(", ") }}</dd>
+</dl>
+<h3>Уровни доказательности</h3>
+<ul class="limits">{% for key, label in labels.evidence_level.items() %}<li><strong>{{ label }}</strong> — {{ labels.evidence_level_help[key] }}.</li>{% endfor %}</ul>
+<p>Уровень доказательности описывает характер подтверждения в источнике и не является оценкой готовности технологии. Дата публикации — дата материала; дата события берётся из описания события и может отличаться.</p>
+</section>
+
+<section class="appendix">
+<h2>Приложение Д. Техническое происхождение</h2>
+<dl class="attrs">
+<dt>Проект / запуск</dt><dd class="mono">{{ data.project_id }} / {{ data.run_id }}</dd>
+<dt>Результат</dt><dd class="mono">{{ data.result_id }}, версия {{ data.result_version }}</dd>
+<dt>Снимок источников</dt><dd class="mono">{{ p.provenance.source_bundle_sha256 }}</dd>
+<dt>Схема результата</dt><dd>{{ p.provenance.schema_version }}</dd>
+</dl>
+<table><thead><tr><th>№</th><th>Идентификатор источника</th></tr></thead><tbody>
+{% for source in p.sources %}<tr><td>[{{ source.number }}]</td><td class="mono">{{ source.source_id }}</td></tr>{% endfor %}
+</tbody></table>
+</section>
+</body></html>

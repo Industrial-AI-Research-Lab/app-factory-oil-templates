@@ -1,8 +1,11 @@
 import math
 import re
 
-from app.config import graph_limits
+from app.config import REPORT_KIND_HEADINGS, graph_limits
 from app.errors import ReportError
+
+
+CORPORATE_REQUISITES = ("organization", "object", "period", "document_number")
 
 
 def require(condition, field):
@@ -61,6 +64,15 @@ def validate(data, family):
     unique(table_ids, "tables.id")
     meta = data.get("metadata")
     require(isinstance(meta, dict), "metadata")
+    if family == "corporate":
+        require(
+            isinstance(meta.get("report_kind"), str)
+            and meta["report_kind"] in REPORT_KIND_HEADINGS,
+            "metadata.report_kind",
+        )
+        for key in CORPORATE_REQUISITES:
+            text(meta.get(key), f"metadata.{key}", True)
+        return data
     fields = (
         ("question", "schema_version", "collection_version")
         if family == "knowledge"

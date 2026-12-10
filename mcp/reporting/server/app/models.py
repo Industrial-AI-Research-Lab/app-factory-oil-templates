@@ -20,18 +20,20 @@ from app.config import (
     FACET_ROLES,
     MAX_CALCULATORS,
     MAX_OUTPUTS,
+    MAX_SOURCE_ARTIFACTS,
     TEMPLATE_VERSIONS,
-    allow_insecure_object_storage,
     has_calculators,
     has_facets,
     is_reader,
+    origin_key,
     reader_variant,
+    scheme_is_allowed,
     upload_allowed_origins,
 )
 from app.rendering.render import CONTENT_TYPES
 
-OutputFormat = Literal["txt", "json", "csv", "html", "pdf", "docx", "xlsx"]
-TemplateId = Literal["news", "knowledge"]
+OutputFormat = Literal["txt", "json", "csv", "html", "pdf", "docx", "xlsx", "xml"]
+TemplateId = Literal["news", "knowledge", "corporate"]
 TemplateVersion = Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"]
 SourceRole = Literal[
     "ontology", "fact_graph", "observations", "coverage", "schema_counts", "calculator"
@@ -40,22 +42,21 @@ OutputFilename = Annotated[
     str,
     StringConstraints(pattern=r"^[A-Za-z0-9А-Яа-яЁё_.-]{1,160}$"),
 ]
-Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+SHA256_PATTERN = r"^[0-9a-f]{64}$"
+UPLOAD_URL_JSON_SCHEMA = {"type": "string", "format": "uri", "pattern": "^https?://"}
+Sha256 = Annotated[str, StringConstraints(pattern=SHA256_PATTERN)]
 NonNegativeInt = Annotated[int, Field(ge=0)]
 
 
 def allowed_upload_url(url):
-    default_port = 443 if url.scheme == "https" else 80
-    origin = (
-        url.scheme,
-        url.host.rstrip(".").lower(),
-        url.port or default_port,
-    )
-    scheme_is_allowed = url.scheme == "https" or (
-        url.scheme == "http" and allow_insecure_object_storage()
-    )
+    host = (url.host or "").strip("[]")
+    try:
+        origin = origin_key(url.scheme, host, url.port)
+    except UnicodeError:
+        raise ValueError("Upload destination is not allowed") from None
     if (
-        not scheme_is_allowed
+        not host
+        or not scheme_is_allowed(url.scheme)
         or url.username is not None
         or url.password is not None
         or origin not in upload_allowed_origins()
@@ -67,7 +68,7 @@ def allowed_upload_url(url):
 UploadUrl = Annotated[
     AnyHttpUrl,
     AfterValidator(allowed_upload_url),
-    WithJsonSchema({"type": "string", "format": "uri", "pattern": "^https?://"}),
+    WithJsonSchema(UPLOAD_URL_JSON_SCHEMA),
 ]
 
 
@@ -123,7 +124,10 @@ class RenderReportRequest(SafeRequestModel):
     manifest_upload_url: UploadUrl
     expected_result_sha256: Annotated[Sha256, Strict()] | None = None
     source_artifacts: (
-        Annotated[list[SourceArtifact], Field(min_length=1, max_length=20)] | None
+        Annotated[
+            list[SourceArtifact], Field(min_length=1, max_length=MAX_SOURCE_ARTIFACTS)
+        ]
+        | None
     ) = None
     expected_collection_sha256: Annotated[Sha256, Strict()] | None = None
 
@@ -140,6 +144,8 @@ class RenderReportRequest(SafeRequestModel):
                 and self.expected_collection_sha256 is None
             ):
                 raise ValueError("Knowledge sources require a collection checksum")
+            if self.template_id == "corporate":
+                raise ValueError("Corporate reports are built from report data only")
             if self.template_id == "news" and len(hashes) != 1:
                 raise ValueError("News requires one canonical result")
             validate_source_roles(

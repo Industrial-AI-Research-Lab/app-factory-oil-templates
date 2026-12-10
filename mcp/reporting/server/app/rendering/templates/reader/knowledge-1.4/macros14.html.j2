@@ -1,0 +1,125 @@
+{# A 1.4-only copy: the shared schema_diagram also draws 1.3.0 pages and this report's
+   print page, which keep the accent fill and must not change. #}
+{% macro schema_diagram14(diagram, slots) -%}
+<svg class="graph schema-graph" viewBox="{{ diagram.view_box }}" role="img" aria-label="Типы сущностей и связей онтологии">
+<defs><marker id="schema-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#898781"/></marker></defs>
+{% for edge in diagram.edges %}<path class="edge" d="{{ edge.path }}" fill="none" stroke="#898781" stroke-width="1.4" marker-end="url(#schema-arrow)"/><text class="edge-label" x="{{ edge.label_x }}" y="{{ edge.label_y }}" fill="#52514e" font-size="12" text-anchor="middle" font-family="DejaVu Sans, sans-serif">{{ edge.label }}</text>{% endfor %}
+{% for node in diagram.nodes %}<circle class="node" cx="{{ node.x }}" cy="{{ node.y }}" r="28" fill="var(--series-{{ slots.get(node.id, 0) }})" stroke="#fcfcfb" stroke-width="2"/><text class="node-label" x="{{ node.x }}" y="{{ node.y + 45 }}" fill="#0b0b0b" font-size="14" text-anchor="middle" font-family="DejaVu Sans, sans-serif">{{ node.label }}</text>{% endfor %}
+</svg>
+{%- endmacro %}
+
+{% macro cite(number) -%}
+{%- if number -%}<a class="cite" href="#ref-{{ number }}">[{{ number }}]</a>{%- else -%}<span class="missing">нет ссылки</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro share(part, whole) -%}
+{%- if whole and part -%}{{ (part / whole)|round(3) }}{%- else -%}0{%- endif -%}
+{%- endmacro %}
+
+{% macro coverage_bar_body(row) -%}
+<span class="bar-label" title="{{ row.label }}">{{ row.label }}</span><span class="bar-track" aria-hidden="true"><span class="bar-fill"></span></span><span class="bar-count">{{ row.total }}</span>
+{%- endmacro %}
+
+{% macro coverage_table(rows) -%}
+<div class="table-wrap"><table class="chart-table"><thead><tr><th>Книга</th><th>Сущности</th><th>Связи</th><th>Наблюдения</th><th>Всего</th></tr></thead><tbody>
+{% for row in rows %}<tr><td title="{{ row.source_id }}">{{ row.label }}</td><td>{{ row.nodes }}</td><td>{{ row.relations }}</td><td>{{ row.observations }}</td><td>{{ row.total }}</td></tr>{% endfor %}</tbody></table></div>
+{%- endmacro %}
+
+{% macro coverage_bars(rows, filterable) -%}
+<figure class="chart" data-chart="coverage" data-facet="document"><h3 id="chart-coverage">Записи коллекции по книгам</h3>
+{% if rows %}{% set top = rows|map(attribute="total")|max %}
+<ul class="bars" aria-labelledby="chart-coverage">{% for row in rows %}<li>{% if row.source_id in filterable %}<button type="button" class="bar" data-bar="{{ row.source_id }}" data-coverage="{{ row.source_id }}" style="--share: {{ share(row.total, top) }}" aria-pressed="false">{{ coverage_bar_body(row) }}</button>{% else %}<span class="bar is-static" data-coverage="{{ row.source_id }}" style="--share: {{ share(row.total, top) }}">{{ coverage_bar_body(row) }}</span>{% endif %}</li>{% endfor %}</ul>
+<figcaption class="caption">Единица — запись коллекции: сущность, связь или наблюдение, извлечённые из книги. Длина полосы — доля от книги с наибольшим числом записей. Нажатие на полосу фильтрует страницу по книге; книги без ссылок на фрагменты в фильтр не входят.</figcaption>
+<details><summary>Таблица</summary>{{ coverage_table(rows) }}</details>
+{% else %}<p class="missing">Запрос покрытия не вернул ни одной книги.</p>{% endif %}
+</figure>
+{%- endmacro %}
+
+{% macro coverage_svg(rows) -%}
+{% set bar_start, bar_room, pitch, bar_height, radius = 256, 344, 18, 12, 4 %}
+{% set top = rows|map(attribute="total")|max %}
+<svg class="coverage-svg" viewBox="0 0 640 {{ pitch * rows|length + 8 }}" role="img" aria-label="Записи коллекции по книгам">
+{% for row in rows %}{% set y = 4 + pitch * loop.index0 %}{% set width = (row.total / top * bar_room)|round(1) if top else 0 %}{% set r = [radius, width]|min %}{% set tip = (bar_start + width)|round(1) %}
+<text x="0" y="{{ y + 9 }}" fill="#52514e" font-size="9" font-family="DejaVu Sans, sans-serif">{{ row.label|truncate(40, true, "…", 0) }}</text>
+{% if width %}<path d="M{{ bar_start }} {{ y }}H{{ (tip - r)|round(1) }}A{{ r }} {{ r }} 0 0 1 {{ tip }} {{ (y + r)|round(1) }}V{{ (y + bar_height - r)|round(1) }}A{{ r }} {{ r }} 0 0 1 {{ (tip - r)|round(1) }} {{ y + bar_height }}H{{ bar_start }}Z" fill="#2a78d6"/>{% endif %}
+<text x="{{ (tip + 5)|round(1) }}" y="{{ y + 9 }}" fill="#52514e" font-size="9" font-family="DejaVu Sans, sans-serif">{{ row.total }}</text>{% endfor %}
+</svg>
+{%- endmacro %}
+
+{# WeasyPrint draws inline SVG from its attributes alone, never from page CSS: the marks carry
+   light-palette colors, and screen.css re-themes them through the series tokens. #}
+{% macro scatter_chart(chart, interactive=false, twin=none) -%}
+<figure class="chart" data-chart="{{ chart.id }}" data-observation-type="{{ chart.type }}">
+<h3>{{ chart.type_label }}, {{ chart.unit_text }}</h3>
+<p class="meta">По условию «{{ chart.x_label }}»</p>
+<div class="scatter-wrap"><svg class="scatter" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="{{ chart.type_label }} в зависимости от условия «{{ chart.x_label }}»">
+{% for tick in chart.y_ticks %}<line class="grid" x1="{{ chart.plot.left }}" x2="{{ chart.width - chart.plot.right }}" y1="{{ tick.py }}" y2="{{ tick.py }}" stroke="#e1e0d9"/><text class="tick" x="{{ chart.plot.left - 8 }}" y="{{ tick.py + 4 }}" text-anchor="end" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ tick.label }}</text>{% endfor %}
+{% for tick in chart.x_ticks %}<text class="tick" x="{{ tick.px }}" y="{{ chart.height - chart.plot.bottom + 18 }}" text-anchor="middle" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ tick.label }}</text>{% endfor %}
+<line class="axis" x1="{{ chart.plot.left }}" x2="{{ chart.width - chart.plot.right }}" y1="{{ chart.height - chart.plot.bottom }}" y2="{{ chart.height - chart.plot.bottom }}" stroke="#898781"/>
+{% for point in chart.points %}<g class="dot"{% if interactive %} tabindex="0" data-observation="{{ point.observation_number }}"{% endif %}><circle class="hit" cx="{{ point.cx }}" cy="{{ point.cy }}" r="12" fill="transparent"/><circle class="mark" cx="{{ point.cx }}" cy="{{ point.cy }}" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>{{ point.subject_label }}: {{ point.y }}{% if chart.unit %} {{ chart.unit }}{% endif %} при условии «{{ chart.x_label }}» = {{ point.x }}</title></g>{% endfor %}
+<text class="axis-label" x="{{ chart.width - chart.plot.right }}" y="{{ chart.height - 6 }}" text-anchor="end" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ chart.x_label }}</text>
+</svg></div>
+<details><summary>Таблица</summary><div class="table-wrap"><table class="chart-table"><thead><tr><th>Объект</th><th>{{ chart.x_label }}</th><th>Значение, {{ chart.unit_text }}</th><th>Источник</th></tr></thead><tbody>
+{% for point in (chart.points if twin is none else twin) %}<tr><td>{{ point.subject_label }}</td><td>{{ point.x }}</td><td>{{ point.y }}</td><td>{{ cite(point.ref_number) }}</td></tr>{% endfor %}</tbody></table></div>
+{% if twin is not none %}{{ capped_note(chart.points|length, twin|length) }}{% endif %}</details>
+<figcaption class="caption">Точки одного типа могут отличаться другими условиями; сопоставимые группы — в матрице выше.</figcaption>
+</figure>
+{%- endmacro %}
+
+{% macro comparability_matrix(groups) -%}
+{% set top = groups|map(attribute="count")|max if groups else 0 %}
+<div class="table-wrap"><table class="matrix"><thead><tr><th>Тип наблюдения</th><th>Набор условий</th><th>Наблюдений</th><th>Сопоставимо</th></tr></thead><tbody>
+{% for group in groups %}<tr data-group="{{ group.key }}"><td>{{ group.type_label }}</td><td>{% if group.condition_labels %}{{ group.condition_labels|join(", ") }}{% else %}<span class="missing">условия не указаны</span>{% endif %}</td><td><span class="cell" style="--level: {{ share(group.count, top) }}">{{ group.count }}</span></td><td>{% if group.comparable %}да{% else %}нет, одно наблюдение{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="missing">Запрос наблюдений не вернул ни одной строки.</td></tr>{% endfor %}</tbody></table></div>
+{%- endmacro %}
+
+{% macro capped_note(total, limit) -%}
+{% if total > limit %}<p class="graph-note">Показаны первые {{ limit }} строк из {{ total }}; полный список — в HTML и report.json.</p>{% endif %}
+{%- endmacro %}
+
+{% macro sensitivity_chart(chart, x_label, y_label) -%}
+<figure class="chart calc-sens-chart" data-chart="calc-sensitivity">
+<h4>Чувствительность к «{{ x_label }}»</h4>
+<div class="scatter-wrap"><svg class="scatter" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Чувствительность к «{{ x_label }}»">
+{% for tick in chart.y_ticks %}<line class="grid" x1="{{ chart.plot.left }}" x2="{{ chart.width - chart.plot.right }}" y1="{{ tick.py }}" y2="{{ tick.py }}" stroke="#e1e0d9"/><text class="tick" x="{{ chart.plot.left - 8 }}" y="{{ tick.py + 4 }}" text-anchor="end" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ tick.label }}</text>{% endfor %}
+{% for tick in chart.x_ticks %}<text class="tick" x="{{ tick.px }}" y="{{ chart.height - chart.plot.bottom + 18 }}" text-anchor="middle" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ tick.label }}</text>{% endfor %}
+<line class="axis" x1="{{ chart.plot.left }}" x2="{{ chart.width - chart.plot.right }}" y1="{{ chart.height - chart.plot.bottom }}" y2="{{ chart.height - chart.plot.bottom }}" stroke="#898781"/>
+{% for point in chart.points %}<circle class="mark" cx="{{ point.cx }}" cy="{{ point.cy }}" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>{% endfor %}
+<text class="axis-label" x="{{ chart.plot.left }}" y="{{ chart.plot.top - 4 }}" text-anchor="start" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ y_label }}</text>
+<text class="axis-label" x="{{ chart.width - chart.plot.right }}" y="{{ chart.height - 6 }}" text-anchor="end" fill="#52514e" font-size="11" font-family="DejaVu Sans, sans-serif">{{ x_label }}</text>
+</svg></div>
+<details><summary>Таблица</summary><div class="table-wrap"><table class="chart-table"><thead><tr><th>{{ x_label }}</th><th>{{ y_label }}</th></tr></thead><tbody>
+{% for point in chart.points %}<tr><td>{{ point.x_text }}</td><td>{{ point.y_text }}</td></tr>{% endfor %}</tbody></table></div></details>
+</figure>
+{%- endmacro %}
+
+{% macro calc_row_summary(row_count, truncated, skipped) -%}
+Строк: {{ row_count }} из {{ skipped.total }}{% if truncated %}, показаны первые {{ row_count }}{% endif %}{% if skipped.unit or skipped.conditions or skipped.non_numeric %}; пропущено: единица {{ skipped.unit }}, условия {{ skipped.conditions }}, нечисловые {{ skipped.non_numeric }}{% endif %}{% if skipped.scanned < skipped.total %} (подсчёт частичный){% endif %}
+{%- endmacro %}
+
+{% macro calculator_static(calc) -%}
+<article class="calc-print" id="calc-{{ calc.calculator_id }}">
+<h3>{{ calc.title }}</h3>
+<p>{{ calc.purpose }}</p>
+<p class="meta">Формула: <code>{{ calc.formula }}</code></p>
+<h4>Входы</h4>
+<div class="table-wrap"><table class="calc-inputs"><thead><tr><th>Параметр</th><th>Единица</th><th>Источник</th><th>Значение</th></tr></thead><tbody>
+{% for item in calc.inputs %}<tr><td>{{ item.label }}</td><td>{% if item.unit %}{{ item.unit }}{% else %}—{% endif %}</td><td>{% if item.source == "collection" %}из коллекции{% else %}вводит пользователь{% endif %}</td><td>{% if item.source == "collection" %}{{ calc_row_summary(item.row_count, item.truncated, item.skipped) }}{% else %}по умолчанию {{ item.default|calc_number("fixed") }}, диапазон {{ item.range[0]|calc_number("fixed") }}–{{ item.range[1]|calc_number("fixed") }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<h4>Образцы расчёта</h4>
+<div class="table-wrap"><table class="calc-samples"><thead><tr><th>Из коллекции</th><th>Пользовательские значения</th><th>{{ calc.output.label }}</th></tr></thead><tbody>
+{% for sample in calc.samples %}<tr><td>{% for pick in sample.picks_view %}{{ pick.subject_label }} · {{ pick.value|calc_number("fixed") }}{% if pick.unit %} {{ pick.unit }}{% endif %}{% if not loop.last %}; {% endif %}{% else %}<span class="missing">нет</span>{% endfor %}</td><td>{% for item in calc.inputs if item.source == "user" %}{{ item.label }}: {{ sample.inputs[item.id]|calc_number("fixed") }}{% if not loop.last %}; {% endif %}{% endfor %}</td><td>{{ sample.outputs[calc.output.id]|calc_number(calc.output.format) }}</td></tr>{% else %}<tr><td colspan="3" class="missing">Образцов нет.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if calc.sensitivity_chart %}{{ sensitivity_chart(calc.sensitivity_chart, calc.sensitivity.label ~ (" (" ~ calc.sensitivity.unit ~ ")" if calc.sensitivity.unit else ""), calc.output.label) }}{% else %}<p class="missing">Чувствительность не вычислена: во входах нет параметра для варьирования.</p>{% endif %}
+{% if calc.thresholds %}<h4>Пороги</h4><ul class="calc-thresholds">{% for t in calc.thresholds %}<li>{{ t.label }}: {{ compare_symbols[t.compare] }} {{ t.value|calc_number(calc.output.format) }} ({{ t.source_label }})</li>{% endfor %}</ul>{% endif %}
+{% if calc.validity or calc.assumptions %}<h4>Область применимости и допущения</h4><ul class="type-list">{% for item in calc.validity %}<li>{{ item }}</li>{% endfor %}{% for item in calc.assumptions %}<li>Допущение: {{ item }}</li>{% endfor %}</ul>{% endif %}
+<h4>Источники</h4><ul class="source-list">{% for s in calc.sources %}<li>{{ cite(s.ref_number) }} {{ s.source_label }} — {{ s.quote }}</li>{% else %}<li class="missing">Источников нет.</li>{% endfor %}</ul>
+</article>
+{%- endmacro %}
+
+{% macro gaps_table(gaps, shown=none) -%}
+<div class="table-wrap"><table class="gaps"><thead><tr><th>Наблюдение</th><th>Объект</th><th>Нет обязательных условий</th><th>Источник</th></tr></thead><tbody>
+{% for gap in (gaps if shown is none else shown) %}<tr><td>{{ gap.type_label }}</td><td>{{ gap.subject_label }}</td><td>{{ gap.missing|join(", ") }}</td><td>{{ cite(gap.ref_number) }}</td></tr>
+{% else %}<tr><td colspan="4">Пропусков обязательных условий не найдено.</td></tr>{% endfor %}</tbody></table></div>
+{% if shown is not none %}{{ capped_note(gaps|length, shown|length) }}{% endif %}
+{%- endmacro %}

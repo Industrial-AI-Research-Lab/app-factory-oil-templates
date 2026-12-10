@@ -21,7 +21,7 @@ def test_small_result_renders_real_files():
         report_data=fixture(),
         template_id="knowledge",
         template_version="1.0.0",
-        formats=["txt", "json", "csv", "html", "pdf", "docx", "xlsx"],
+        formats=["txt", "json", "csv", "html", "pdf", "docx", "xlsx", "xml"],
     )
 
     assert set(rendered.formats) == {
@@ -32,6 +32,7 @@ def test_small_result_renders_real_files():
         "pdf",
         "docx",
         "xlsx",
+        "xml",
     }
     for fmt, item in rendered.formats.items():
         assert item.status == "generated", (fmt, item.error)

@@ -1,0 +1,465 @@
+{
+  "template_name": "complex_report",
+  "fields": [
+    {
+      "element_id": "t0002",
+      "original_value": "Документ № АП-2026/047 · Версия 1.2 · г. Казань · 05.11.2026",
+      "field_name": "document_header",
+      "field_type": "string",
+      "label": "Заголовок документа"
+    },
+    {
+      "element_id": "t0005",
+      "original_value": "ДГ-86/2026",
+      "field_name": "contract_number",
+      "field_type": "string",
+      "label": "Номер договора"
+    },
+    {
+      "element_id": "t0007",
+      "original_value": "12.09.2026",
+      "field_name": "contract_date",
+      "field_type": "date",
+      "label": "Дата договора"
+    },
+    {
+      "element_id": "t0009",
+      "original_value": "ООО «Вектор-Сервис»",
+      "field_name": "customer_name",
+      "field_type": "string",
+      "label": "Заказчик"
+    },
+    {
+      "element_id": "t0011",
+      "original_value": "ООО «НордПроект Лаб»",
+      "field_name": "executor_name",
+      "field_type": "string",
+      "label": "Исполнитель"
+    },
+    {
+      "element_id": "t0013",
+      "original_value": "Узел мониторинга М-17",
+      "field_name": "object_name",
+      "field_type": "string",
+      "label": "Объект"
+    },
+    {
+      "element_id": "t0015",
+      "original_value": "г. Казань, ул. Техническая, д. 14",
+      "field_name": "object_address",
+      "field_type": "string",
+      "label": "Адрес объекта"
+    },
+    {
+      "element_id": "t0017",
+      "original_value": "14.10.2026",
+      "field_name": "work_start_date",
+      "field_type": "date",
+      "label": "Дата начала"
+    },
+    {
+      "element_id": "t0019",
+      "original_value": "03.11.2026",
+      "field_name": "work_end_date",
+      "field_type": "date",
+      "label": "Дата окончания"
+    },
+    {
+      "element_id": "t0021",
+      "original_value": "Морозов И. А.",
+      "field_name": "responsible_person",
+      "field_type": "string",
+      "label": "Ответственный"
+    },
+    {
+      "element_id": "t0023",
+      "original_value": "+7 (843) 555-18-42",
+      "field_name": "responsible_contact",
+      "field_type": "string",
+      "label": "Контакт"
+    },
+    {
+      "element_id": "t0024",
+      "original_value": "Настоящий акт фиксирует результаты обследования оборудования, проведения работ по модернизации и контрольных испытаний узла мониторинга М-17. Сведения приведены по состоянию на 05.11.2026.",
+      "field_name": "act_context",
+      "field_type": "string",
+      "label": "Контекст акта"
+    },
+    {
+      "element_id": "t0030",
+      "original_value": "Результат предварительной приёмки: работы выполнены в объёме, достаточном для опытной эксплуатации. Окончательное закрытие замечаний предусмотрено до 12.11.2026.",
+      "field_name": "acceptance_result",
+      "field_type": "string",
+      "label": "Результат предварительной приёмки"
+    },
+    {
+      "element_id": "t0032",
+      "original_value": "Состав и исходное состояние оборудования на объекте М-17",
+      "field_name": "equipment_section_title",
+      "field_type": "string",
+      "label": "Заголовок раздела по оборудованию"
+    },
+    {
+      "element_id": "t0033",
+      "original_value": "Оборудование проверено по инвентарной ведомости ИВ-17/2026. Для строк реестра используются уникальные идентификаторы, включая серийные номера.",
+      "field_name": "equipment_registry_note",
+      "field_type": "string",
+      "label": "Примечание к реестру оборудования"
+    },
+    {
+      "element_id": "t0106",
+      "original_value": "Расчёт по договору ДГ-86/2026. Денежные суммы указаны в рублях РФ.",
+      "field_name": "work_cost_summary",
+      "field_type": "string",
+      "label": "Сводка по стоимости работ"
+    },
+    {
+      "element_id": "t0115",
+      "original_value": "Этап I. Поставка и монтаж",
+      "field_name": "stage1_name",
+      "field_type": "string",
+      "label": "Название этапа I"
+    },
+    {
+      "element_id": "t0137",
+      "original_value": "Этап II. Настройка и интеграция",
+      "field_name": "stage2_name",
+      "field_type": "string",
+      "label": "Название этапа II"
+    },
+    {
+      "element_id": "t0159",
+      "original_value": "Этап III. Испытания и обучение",
+      "field_name": "stage3_name",
+      "field_type": "string",
+      "label": "Название этапа III"
+    },
+    {
+      "element_id": "t0181",
+      "original_value": "Дополнительные работы по заявке ЗР-17/04 не выполнялись. Отклонение итоговой суммы от согласованной сметы: 0 рублей. Оплата предусмотрена в течение 10 рабочих дней после подписания акта.",
+      "field_name": "volume_change_note",
+      "field_type": "string",
+      "label": "Изменения объёма"
+    },
+    {
+      "element_id": "t0184",
+      "original_value": "Испытания проведены 03.11.2026 под руководством инженера Морозова И. А.",
+      "field_name": "test_conducted_note",
+      "field_type": "string",
+      "label": "Проведение испытаний"
+    },
+    {
+      "element_id": "t0246",
+      "original_value": "Вывод по испытаниям: все шесть контрольных показателей соответствуют допускам. Два замечания относятся к маркировке и не препятствуют опытной эксплуатации.",
+      "field_name": "test_conclusion",
+      "field_type": "string",
+      "label": "Вывод по испытаниям"
+    },
+    {
+      "element_id": "t0275",
+      "original_value": "Комиссия установила: работы по договору ДГ-86/2026 на общую сумму 613 800 руб. выполнены. Оборудование допускается к опытной эксплуатации с обязательным устранением замечаний OBS-01 и OBS-02 в согласованные сроки.",
+      "field_name": "commission_decision_text",
+      "field_type": "string",
+      "label": "Решение комиссии"
+    },
+    {
+      "element_id": "t0276",
+      "original_value": "Статус решения: ПРИНЯТО С ЗАМЕЧАНИЯМИ. Дата решения: 05.11.2026. Контрольное закрытие: 12.11.2026.",
+      "field_name": "commission_decision_status",
+      "field_type": "string",
+      "label": "Статус решения"
+    },
+    {
+      "element_id": "t0296",
+      "original_value": "Громова А. В.",
+      "field_name": "customer_rep_name",
+      "field_type": "string",
+      "label": "Представитель заказчика"
+    },
+    {
+      "element_id": "t0298",
+      "original_value": "05.11.2026",
+      "field_name": "customer_rep_date",
+      "field_type": "date",
+      "label": "Дата представителя заказчика"
+    },
+    {
+      "element_id": "t0300",
+      "original_value": "Морозов И. А.",
+      "field_name": "executor_leader_name",
+      "field_type": "string",
+      "label": "Руководитель исполнителя"
+    },
+    {
+      "element_id": "t0302",
+      "original_value": "05.11.2026",
+      "field_name": "executor_leader_date",
+      "field_type": "date",
+      "label": "Дата руководителя исполнителя"
+    },
+    {
+      "element_id": "t0304",
+      "original_value": "Павлова Е. Н.",
+      "field_name": "tester_name",
+      "field_type": "string",
+      "label": "Инженер по испытаниям"
+    },
+    {
+      "element_id": "t0306",
+      "original_value": "05.11.2026",
+      "field_name": "tester_date",
+      "field_type": "date",
+      "label": "Дата инженера по испытаниям"
+    },
+    {
+      "element_id": "t0307",
+      "original_value": "Приложения: 1. Ведомость оборудования ИВ-17/2026; 2. Протокол испытаний ПИ-17/03; 3. Фотофиксация узла М-17.",
+      "field_name": "attachments_list",
+      "field_type": "string",
+      "label": "Перечень приложений"
+    },
+    {
+      "element_id": "t0308",
+      "original_value": "Настоящий акт составлен в двух экземплярах, имеющих одинаковую юридическую силу. Номер акта: АП-2026/047.",
+      "field_name": "act_number_and_copies",
+      "field_type": "string",
+      "label": "Номер акта и количество экземпляров"
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "table_002",
+      "row_ids": [
+        "r0008",
+        "r0009",
+        "r0010",
+        "r0011"
+      ],
+      "field_name": "equipment_registry",
+      "label": "Реестр оборудования",
+      "columns": {
+        "0": {
+          "field_name": "position",
+          "field_type": "number",
+          "label": "Поз."
+        },
+        "1": {
+          "field_name": "model_type",
+          "field_type": "string",
+          "label": "Модель / тип"
+        },
+        "2": {
+          "field_name": "purpose",
+          "field_type": "string",
+          "label": "Назначение"
+        },
+        "3": {
+          "field_name": "inventory_number",
+          "field_type": "string",
+          "label": "Инв. №"
+        },
+        "4": {
+          "field_name": "serial_number",
+          "field_type": "string",
+          "label": "Серийный №"
+        },
+        "5": {
+          "field_name": "status",
+          "field_type": "string",
+          "label": "Статус"
+        }
+      }
+    },
+    {
+      "table_id": "table_004",
+      "row_ids": [
+        "r0018",
+        "r0019"
+      ],
+      "field_name": "primary_observations",
+      "label": "Замечания при первичном осмотре",
+      "columns": {
+        "0": {
+          "field_name": "code",
+          "field_type": "string",
+          "label": "Код"
+        },
+        "1": {
+          "field_name": "description",
+          "field_type": "string",
+          "label": "Описание"
+        },
+        "2": {
+          "field_name": "priority",
+          "field_type": "string",
+          "label": "Приоритет"
+        },
+        "3": {
+          "field_name": "deadline",
+          "field_type": "date",
+          "label": "Срок"
+        }
+      }
+    },
+    {
+      "table_id": "table_005",
+      "row_ids": [
+        "r0022",
+        "r0023",
+        "r0024",
+        "r0026",
+        "r0027",
+        "r0028",
+        "r0030",
+        "r0031"
+      ],
+      "field_name": "work_details",
+      "label": "Детализация работ",
+      "columns": {
+        "0": {
+          "field_name": "work_number",
+          "field_type": "number",
+          "label": "№"
+        },
+        "1": {
+          "field_name": "work_code",
+          "field_type": "string",
+          "label": "Код"
+        },
+        "2": {
+          "field_name": "work_name",
+          "field_type": "string",
+          "label": "Наименование работы"
+        },
+        "3": {
+          "field_name": "unit",
+          "field_type": "string",
+          "label": "Ед."
+        },
+        "4": {
+          "field_name": "quantity",
+          "field_type": "number",
+          "label": "Кол."
+        },
+        "5": {
+          "field_name": "price",
+          "field_type": "number",
+          "label": "Цена"
+        },
+        "6": {
+          "field_name": "amount",
+          "field_type": "number",
+          "label": "Сумма"
+        }
+      }
+    },
+    {
+      "table_id": "table_007",
+      "row_ids": [
+        "r0036",
+        "r0037",
+        "r0038",
+        "r0039",
+        "r0040",
+        "r0041"
+      ],
+      "field_name": "control_measurements",
+      "label": "Контрольные измерения",
+      "columns": {
+        "0": {
+          "field_name": "number",
+          "field_type": "number",
+          "label": "№"
+        },
+        "1": {
+          "field_name": "parameter",
+          "field_type": "string",
+          "label": "Параметр"
+        },
+        "2": {
+          "field_name": "norm",
+          "field_type": "string",
+          "label": "Допуск / норма"
+        },
+        "3": {
+          "field_name": "fact",
+          "field_type": "string",
+          "label": "Факт"
+        },
+        "4": {
+          "field_name": "result",
+          "field_type": "string",
+          "label": "Результат"
+        },
+        "5": {
+          "field_name": "method",
+          "field_type": "string",
+          "label": "Метод"
+        }
+      }
+    },
+    {
+      "table_id": "table_008",
+      "row_ids": [
+        "r0043",
+        "r0044"
+      ],
+      "field_name": "test_findings",
+      "label": "Журнал замечаний",
+      "columns": {
+        "0": {
+          "field_name": "code",
+          "field_type": "string",
+          "label": "Код"
+        },
+        "1": {
+          "field_name": "description",
+          "field_type": "string",
+          "label": "Описание"
+        },
+        "2": {
+          "field_name": "responsible",
+          "field_type": "string",
+          "label": "Ответственный"
+        },
+        "3": {
+          "field_name": "deadline",
+          "field_type": "date",
+          "label": "Срок"
+        },
+        "4": {
+          "field_name": "status",
+          "field_type": "string",
+          "label": "Статус"
+        }
+      }
+    },
+    {
+      "table_id": "table_010",
+      "row_ids": [
+        "r0052",
+        "r0053",
+        "r0054"
+      ],
+      "field_name": "closing_actions",
+      "label": "План завершающих действий",
+      "columns": {
+        "0": {
+          "field_name": "action",
+          "field_type": "string",
+          "label": "Действие"
+        },
+        "1": {
+          "field_name": "responsible",
+          "field_type": "string",
+          "label": "Ответственный"
+        },
+        "2": {
+          "field_name": "completion_date",
+          "field_type": "date",
+          "label": "Дата завершения"
+        }
+      }
+    }
+  ]
+}

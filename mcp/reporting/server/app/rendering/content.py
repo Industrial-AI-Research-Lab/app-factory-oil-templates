@@ -10,6 +10,10 @@ def display(value):
 
 
 def metadata(data, family):
+    return [(label, value) for _, label, value in metadata_items(data, family)]
+
+
+def metadata_items(data, family):
     labels = {
         "question": "Вопрос",
         "schema_version": "Версия схемы",
@@ -20,21 +24,27 @@ def metadata(data, family):
         "publication_count": "Количество публикаций",
         "event_count": "Количество событий",
         "categories": "Категории",
+        "organization": "Организация",
+        "object": "Объект",
+        "document_number": "Номер документа",
     }
-    keys = (
-        ("question", "schema_version", "collection_version")
-        if family == "knowledge"
-        else (
+    keys = {
+        "knowledge": ("question", "schema_version", "collection_version"),
+        "corporate": ("organization", "object", "period", "document_number"),
+    }.get(
+        family,
+        (
             "topic",
             "period",
             "conditions",
             "publication_count",
             "event_count",
             "categories",
-        )
+        ),
     )
     return [
         (
+            key,
             labels[key],
             (
                 ", ".join(data["metadata"][key]) or MISSING

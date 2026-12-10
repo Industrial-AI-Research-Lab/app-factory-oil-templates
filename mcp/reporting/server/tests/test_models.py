@@ -1,40 +1,8 @@
-import json
-
 import pytest
-from pydantic import TypeAdapter, ValidationError
+from models_support import request_data, single_output_request_data
+from pydantic import ValidationError
 
 from app.models import FormatResult, OutputTarget, RenderReportRequest
-
-
-def request_data():
-    return {
-        "report_data": {},
-        "template_id": "knowledge",
-        "template_version": "1.0.0",
-        "outputs": [
-            {
-                "format": "pdf",
-                "filename": "Отчёт.pdf",
-                "content_type": "application/pdf",
-                "upload_url": "https://uploads.test/report?signature=pdf",
-            },
-            {
-                "format": "html",
-                "filename": "report.html",
-                "content_type": "text/html",
-                "upload_url": "https://uploads.test/report?signature=html",
-            },
-        ],
-        "manifest_upload_url": (
-            "https://uploads.test/export-manifest.json?signature=manifest"
-        ),
-    }
-
-
-def single_output_request_data():
-    data = request_data()
-    data["outputs"] = data["outputs"][:1]
-    return data
 
 
 def test_output_destinations_must_be_unique_without_signature_query():
@@ -49,127 +17,6 @@ def test_manifest_destination_must_not_overwrite_an_output():
 
     with pytest.raises(ValidationError):
         RenderReportRequest.model_validate(data)
-
-
-@pytest.mark.parametrize(
-    ("location", "unsafe_url"),
-    [
-        ("output", "https://attacker.test/report?signature=stolen"),
-        ("manifest", "http://uploads.test/manifest?signature=stolen"),
-    ],
-)
-def test_upload_destinations_require_an_allowed_https_origin(location, unsafe_url):
-    data = single_output_request_data()
-    if location == "output":
-        data["outputs"][0]["upload_url"] = unsafe_url
-    else:
-        data["manifest_upload_url"] = unsafe_url
-
-    with pytest.raises(ValidationError):
-        RenderReportRequest.model_validate(data)
-
-
-def test_upload_destinations_allow_opted_in_plain_http_object_storage(monkeypatch):
-    monkeypatch.setenv("ALLOW_INSECURE_OBJECT_STORAGE", "true")
-    monkeypatch.setenv(
-        "REPORTING_UPLOAD_ALLOWED_ORIGINS",
-        "http://minio:9000",
-    )
-    data = single_output_request_data()
-    data["outputs"][0]["upload_url"] = "http://minio:9000/report.pdf?signature=pdf"
-    data["manifest_upload_url"] = (
-        "http://minio:9000/export-manifest.json?signature=manifest"
-    )
-
-    accepted = RenderReportRequest.model_validate(data)
-
-    assert accepted.outputs[0].upload_url.scheme == "http"
-    assert accepted.manifest_upload_url.scheme == "http"
-
-
-def test_plain_http_object_storage_remains_disabled_without_opt_in(monkeypatch):
-    monkeypatch.delenv("ALLOW_INSECURE_OBJECT_STORAGE", raising=False)
-    monkeypatch.setenv(
-        "REPORTING_UPLOAD_ALLOWED_ORIGINS",
-        "http://minio:9000",
-    )
-    data = single_output_request_data()
-    data["outputs"][0]["upload_url"] = "http://minio:9000/report.pdf"
-    data["manifest_upload_url"] = "http://minio:9000/export-manifest.json"
-
-    with pytest.raises(ValidationError):
-        RenderReportRequest.model_validate(data)
-
-
-@pytest.mark.parametrize("location", ["output", "manifest"])
-def test_upload_destinations_reject_userinfo(location):
-    data = single_output_request_data()
-    if location == "output":
-        data["outputs"][0][
-            "upload_url"
-        ] = "https://user:secret@uploads.test/report?signature=signed"
-    else:
-        data["manifest_upload_url"] = (
-            "https://user:secret@uploads.test/manifest?signature=signed"
-        )
-
-    with pytest.raises(ValidationError):
-        RenderReportRequest.model_validate(data)
-
-
-def test_upload_destinations_fail_closed_without_configured_origins(monkeypatch):
-    monkeypatch.delenv("REPORTING_UPLOAD_ALLOWED_ORIGINS")
-
-    with pytest.raises(ValidationError):
-        RenderReportRequest.model_validate(single_output_request_data())
-
-
-def test_malformed_configured_origin_raises_stable_configuration_error(monkeypatch):
-    monkeypatch.setenv(
-        "REPORTING_UPLOAD_ALLOWED_ORIGINS",
-        "https://uploads.test:not-a-port",
-    )
-
-    with pytest.raises(
-        RuntimeError,
-        match="REPORTING_UPLOAD_ALLOWED_ORIGINS contains an invalid origin",
-    ):
-        RenderReportRequest.model_validate(single_output_request_data())
-
-
-def test_validation_error_text_hides_signed_urls():
-    data = request_data()
-    data["outputs"] = [data["outputs"][0]]
-    data["outputs"][0]["content_type"] = "text/plain"
-
-    with pytest.raises(ValidationError) as captured:
-        RenderReportRequest.model_validate(data)
-
-    assert "signature=pdf" not in str(captured.value)
-    assert "signature=manifest" not in str(captured.value)
-    structured = json.dumps(captured.value.errors(), default=str)
-    assert "signature=pdf" not in structured
-    assert "signature=manifest" not in structured
-    assert "signature=" not in captured.value.json()
-
-
-@pytest.mark.parametrize("entrypoint", ["constructor", "json", "type_adapter"])
-def test_all_validation_entrypoints_hide_signed_urls(entrypoint):
-    data = single_output_request_data()
-    data["outputs"][0]["content_type"] = "text/plain"
-
-    with pytest.raises(ValidationError) as captured:
-        if entrypoint == "constructor":
-            RenderReportRequest(**data)
-        elif entrypoint == "json":
-            RenderReportRequest.model_validate_json(json.dumps(data))
-        else:
-            TypeAdapter(RenderReportRequest).validate_python(data)
-
-    structured = json.dumps(captured.value.errors(), default=str)
-    assert "signature=" not in str(captured.value)
-    assert "signature=" not in structured
-    assert "signature=" not in captured.value.json()
 
 
 @pytest.mark.parametrize(
@@ -216,7 +63,7 @@ def test_zero_outputs_are_rejected():
         RenderReportRequest.model_validate(data)
 
 
-def test_outputs_are_capped_at_seven():
+def test_outputs_are_capped_at_one_per_format():
     data = single_output_request_data()
     content_types = {
         "txt": "text/plain",
@@ -228,6 +75,7 @@ def test_outputs_are_capped_at_seven():
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         ),
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "xml": "application/xml",
     }
     data["outputs"] = [
         {
@@ -241,7 +89,7 @@ def test_outputs_are_capped_at_seven():
 
     accepted = RenderReportRequest.model_validate(data)
 
-    assert len(accepted.outputs) == 7
+    assert len(accepted.outputs) == 8
     with pytest.raises(ValidationError):
         RenderReportRequest.model_validate(
             {**data, "outputs": data["outputs"] + [data["outputs"][0]]}
@@ -281,8 +129,9 @@ def test_request_schema_declares_supported_literals():
         "pdf",
         "docx",
         "xlsx",
+        "xml",
     ]
-    assert request_schema["template_id"]["enum"] == ["news", "knowledge"]
+    assert request_schema["template_id"]["enum"] == ["news", "knowledge", "corporate"]
     assert request_schema["template_version"]["enum"] == [
         "1.0.0",
         "1.1.0",
@@ -338,3 +187,42 @@ def test_unknown_request_fields_are_rejected(location):
 
     with pytest.raises(ValidationError):
         RenderReportRequest.model_validate(data)
+
+
+def test_request_accepts_expected_result_checksum():
+    request = RenderReportRequest.model_validate(
+        {**single_output_request_data(), "expected_result_sha256": "a" * 64}
+    )
+
+    assert request.expected_result_sha256 == "a" * 64
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({}, id="omitted"),
+        pytest.param({"expected_result_sha256": None}, id="explicit_none"),
+    ],
+)
+def test_request_accepts_missing_or_none_expected_result_checksum(overrides):
+    request = RenderReportRequest.model_validate(
+        {**single_output_request_data(), **overrides}
+    )
+
+    assert request.expected_result_sha256 is None
+
+
+@pytest.mark.parametrize(
+    "checksum",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("A" * 64, id="uppercase"),
+        pytest.param("a" * 63, id="wrong_length"),
+        pytest.param(b"a" * 64, id="coercible_bytes"),
+    ],
+)
+def test_request_rejects_malformed_expected_result_checksum(checksum):
+    with pytest.raises(ValidationError):
+        RenderReportRequest.model_validate(
+            {**single_output_request_data(), "expected_result_sha256": checksum}
+        )

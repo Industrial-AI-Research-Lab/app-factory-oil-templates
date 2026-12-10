@@ -1,0 +1,59 @@
+{% import "reader/macros.html.j2" as ui with context -%}
+{% import "reader/news-cards.html.j2" as cards with context -%}
+
+{% macro cite(number) -%}
+{%- if number is not none and number > view.print.publications -%}<span class="cite">[{{ number }}]</span>
+{%- else -%}{{ ui.cite(number) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro cites(numbers) -%}
+{%- for number in numbers %}{{ cite(number) }}{% if not loop.last %} {% endif %}{% else %}<span class="missing">нет ссылок</span>{% endfor -%}
+{%- endmacro %}
+
+{% macro companies(items) -%}
+{%- if items is none -%}<span class="missing">{{ missing }}</span>
+{%- elif not items -%}не названы в источниках
+{%- else -%}{% for company in items %}{{ company.name }} ({{ labels.company_role[company.role] }}, {{ cite(company.source_number) }}){% if not loop.last %}; {% endif %}{% endfor %}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro adoption(item) -%}
+{%- if item is none -%}<span class="missing">{{ missing }}</span>
+{%- else -%}{{ labels.adoption_stage[item.stage] }} ({{ cite(item.source_number) }})
+{%- endif -%}
+{%- endmacro %}
+
+{% macro attributed_quotes(event) -%}
+{%- for company in event.companies or [] %}
+<figure class="quote"><blockquote>{{ company.quote }}</blockquote>
+<figcaption>Компания «{{ company.name }}», {{ labels.company_role[company.role] }} · {{ cite(company.source_number) }}</figcaption></figure>
+{%- endfor %}
+{%- if event.adoption %}
+<figure class="quote"><blockquote>{{ event.adoption.quote }}</blockquote>
+<figcaption>Стадия внедрения: {{ labels.adoption_stage[event.adoption.stage] }} · {{ cite(event.adoption.source_number) }}</figcaption></figure>
+{%- endif %}
+{%- endmacro %}
+
+{% macro event_article(event) -%}
+<article class="event" id="event-{{ event.number }}">
+<h3><span class="num">{{ event.number }}</span>{{ event.description }}</h3>
+<p class="event-meta">{{ labels.evidence_level[event.evidence_level] }} · {{ event.technology }} · задача: {{ event.task }} · объект: {{ ui.value(event.object) }} · дата события: {{ ui.value(event.time) }}</p>
+<p class="event-meta">Компании: {{ companies(event.companies) }} · стадия внедрения: {{ adoption(event.adoption) }} · категории: {{ ui.list_or_missing(event.categories) }}</p>
+{% for item in event.evidence %}<figure class="quote">
+<blockquote>{{ item.preview }}{% if item.truncated %} …{% endif %}</blockquote>
+<figcaption>{{ cite(item.source_number) }} {{ ui.source_title(item.source_number) }}{{ cards.signed(item) }}{% if item.truncated %} · <a class="page-ref" href="#evidence-{{ event.number }}-{{ loop.index }}">полная цитата в приложении А</a>{% endif %}</figcaption>
+</figure>{% endfor %}
+{% if event.limitations %}<p class="event-limits"><strong>Ограничения:</strong> {{ event.limitations|join("; ") }}</p>{% endif %}
+<p class="appendix-link"><a class="page-ref" href="#appendix-event-{{ event.number }}">Доказательства и основание объединения — приложение А.{{ event.number }}</a></p>
+</article>
+{%- endmacro %}
+
+{% macro decisions(sources, events_shown) -%}
+{% if sources %}<table class="decisions"><thead><tr><th>№</th><th>Решение и основание</th><th>Категории</th><th>Дата публикации</th><th>События</th></tr></thead><tbody>
+{% for source in sources %}<tr id="decision-{{ source.number }}"><td><a href="#source-{{ source.number }}">[{{ source.number }}]</a></td>
+<td><strong>{{ labels.decision[source.decision] }}</strong> — {{ source.reason }}{% for item in source.evidence %}<span class="decision-quote">«{{ item.quote }}»{{ cards.signed(item) }}</span>{% endfor %}{% if source.limitations %}<span class="decision-limits">Ограничения: {{ source.limitations|join("; ") }}</span>{% endif %}</td>
+<td>{{ ui.list_or_missing(source.categories) }}</td>
+<td>{{ ui.value(source.published_date) }}{% if source.date_basis %} ({{ labels.date_basis[source.date_basis] }}){% endif %}; на странице: {{ ui.value(source.extract_date) }}; в поиске: {{ ui.value(source.search_date) }}{% if source.date_limitation %}; {{ source.date_limitation }}{% endif %}</td>
+<td>{% for number in source.event_numbers %}{% if number <= events_shown %}<a href="#event-{{ number }}">{{ number }}</a>{% else %}{{ number }}{% endif %}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td></tr>
+{% endfor %}</tbody></table>{% else %}<p class="missing">Публикаций нет.</p>{% endif %}
+{%- endmacro %}

@@ -10,8 +10,6 @@ services:
       - ${OIL_MCP_RUNTIME_ENV_DIR:?path to rendered runtime env}/hiddify-proxy.env
     environment:
       HIDDIFY_REFRESH_SECONDS: "${OIL_MCP_HIDDIFY_REFRESH_SECONDS:-3600}"
-    ports:
-      - "${OIL_MCP_BIND_ADDRESS:-127.0.0.1}:${OIL_MCP_DOMAIN_RESEARCH_PORT:-8023}:8003"
     volumes:
       - hiddify_state:/var/lib/hiddify
     read_only: true
@@ -73,8 +71,10 @@ services:
       context: ${OIL_MCP_SOURCE:?path to the selected AppFactory checkout}
       dockerfile: deploy/oil-mcp/docling-adapter.Dockerfile
     restart: unless-stopped
+    env_file:
+      - ${OIL_MCP_RUNTIME_ENV_DIR:?path to rendered runtime env}/docling.env
     ports:
-      - "${OIL_MCP_DOCLING_PORT:-8002}:8002"
+      - "${OIL_MCP_BIND_ADDRESS:-127.0.0.1}:${OIL_MCP_DOCLING_PORT:-8002}:8002"
     environment:
       HOST: "0.0.0.0"
       PORT: "8002"
@@ -130,6 +130,33 @@ services:
     networks:
       - mcp_private
 
+  # Kept outside the VPN core: a core restart would cut the MCP streams in
+  # flight and lose their results.
+  domain-research-ingress:
+    image: alpine/socat:1.8.1.3@sha256:5ffbd6ae916cbad86a58fabe0d6d5a6fd5c2b47ddf031e82996baac9300e732f
+    restart: unless-stopped
+    command: ["TCP-LISTEN:8003,fork,reuseaddr", "TCP:domain-research-mcp:8003"]
+    ports:
+      - "${OIL_MCP_BIND_ADDRESS:-127.0.0.1}:${OIL_MCP_DOMAIN_RESEARCH_PORT:-8023}:8003"
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      domain-research-mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "socat", "-u", "OPEN:/dev/null", "TCP:127.0.0.1:8003"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks:
+      - mcp_private
+      - domain_ingress
+
   reporting-mcp:
     build:
       context: ${OIL_MCP_SOURCE:?path to the selected AppFactory checkout}
@@ -139,7 +166,7 @@ services:
     env_file:
       - ${OIL_MCP_RUNTIME_ENV_DIR:?path to rendered runtime env}/reporting.env
     ports:
-      - "${OIL_MCP_REPORTING_PORT:-8024}:8004"
+      - "${OIL_MCP_BIND_ADDRESS:-127.0.0.1}:${OIL_MCP_REPORTING_PORT:-8024}:8004"
     read_only: true
     tmpfs:
       - /tmp:size=268435456,mode=1777
@@ -178,7 +205,7 @@ services:
       FALKORDB_DEFAULT_READONLY: "true"
       FALKORDB_STRICT_READONLY: "true"
     ports:
-      - "${OIL_MCP_FALKORDB_PORT:-8025}:8080"
+      - "${OIL_MCP_BIND_ADDRESS:-127.0.0.1}:${OIL_MCP_FALKORDB_PORT:-8025}:8080"
     healthcheck:
       test:
         [
@@ -197,6 +224,8 @@ networks:
   mcp_private:
     internal: true
   proxy_wan:
+    driver: bridge
+  domain_ingress:
     driver: bridge
   AppFactory-internal:
     external: true

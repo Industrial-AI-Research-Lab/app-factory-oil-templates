@@ -1,0 +1,2828 @@
+{
+  "source_sha256": "453a5572a0d4285963b35f8300a779548cb804f82cff02eba5e876360e4586e1",
+  "source_format": "docling_json",
+  "elements": [
+    {
+      "id": "t0001",
+      "tag": "h1",
+      "text": "Акт комплексного обследования и приёмки выполненных работ",
+      "row_id": null,
+      "source_ref": "#/texts/3",
+      "page_no": 1
+    },
+    {
+      "id": "t0002",
+      "tag": "p",
+      "text": "Документ № АП-2026/047 · Версия 1.2 · г. Казань · 05.11.2026",
+      "row_id": null,
+      "source_ref": "#/texts/4",
+      "page_no": 1
+    },
+    {
+      "id": "t0003",
+      "tag": "h1",
+      "text": "1. Общие сведения",
+      "row_id": null,
+      "source_ref": "#/texts/5",
+      "page_no": 1
+    },
+    {
+      "id": "t0004",
+      "tag": "td",
+      "text": "Номер договора",
+      "row_id": "r0001",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0005",
+      "tag": "td",
+      "text": "ДГ-86/2026",
+      "row_id": "r0001",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0006",
+      "tag": "td",
+      "text": "Дата договора",
+      "row_id": "r0001",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0007",
+      "tag": "td",
+      "text": "12.09.2026",
+      "row_id": "r0001",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0008",
+      "tag": "td",
+      "text": "Заказчик",
+      "row_id": "r0002",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0009",
+      "tag": "td",
+      "text": "ООО «Вектор-Сервис»",
+      "row_id": "r0002",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0010",
+      "tag": "td",
+      "text": "Исполнитель",
+      "row_id": "r0002",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0011",
+      "tag": "td",
+      "text": "ООО «НордПроект Лаб»",
+      "row_id": "r0002",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0012",
+      "tag": "td",
+      "text": "Объект",
+      "row_id": "r0003",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0013",
+      "tag": "td",
+      "text": "Узел мониторинга М-17",
+      "row_id": "r0003",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0014",
+      "tag": "td",
+      "text": "Адрес объекта",
+      "row_id": "r0003",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0015",
+      "tag": "td",
+      "text": "г. Казань, ул. Техническая, д. 14",
+      "row_id": "r0003",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0016",
+      "tag": "td",
+      "text": "Дата начала",
+      "row_id": "r0004",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0017",
+      "tag": "td",
+      "text": "14.10.2026",
+      "row_id": "r0004",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0018",
+      "tag": "td",
+      "text": "Дата окончания",
+      "row_id": "r0004",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0019",
+      "tag": "td",
+      "text": "03.11.2026",
+      "row_id": "r0004",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0020",
+      "tag": "td",
+      "text": "Ответственный",
+      "row_id": "r0005",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0021",
+      "tag": "td",
+      "text": "Морозов И. А.",
+      "row_id": "r0005",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0022",
+      "tag": "td",
+      "text": "Контакт",
+      "row_id": "r0005",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0023",
+      "tag": "td",
+      "text": "+7 (843) 555-18-42",
+      "row_id": "r0005",
+      "source_ref": "#/tables/0"
+    },
+    {
+      "id": "t0024",
+      "tag": "p",
+      "text": "Настоящий акт фиксирует результаты обследования оборудования, проведения работ по модернизации и контрольных испытаний узла мониторинга М-17. Сведения приведены по состоянию на 05.11.2026.",
+      "row_id": null,
+      "source_ref": "#/texts/6",
+      "page_no": 1
+    },
+    {
+      "id": "t0025",
+      "tag": "h1",
+      "text": "Краткие показатели",
+      "row_id": null,
+      "source_ref": "#/texts/7",
+      "page_no": 1
+    },
+    {
+      "id": "t0026",
+      "tag": "h1",
+      "text": "Назначение и границы приёмки",
+      "row_id": null,
+      "source_ref": "#/texts/14",
+      "page_no": 1
+    },
+    {
+      "id": "t0027",
+      "tag": "li",
+      "text": "■ Проверить комплектность оборудования и соответствие инвентарных номеров ведомости.",
+      "row_id": null,
+      "source_ref": "#/texts/15",
+      "page_no": 1
+    },
+    {
+      "id": "t0028",
+      "tag": "li",
+      "text": "■ Подтвердить выполнение работ, перечисленных в разделе 3, и расчёт их стоимости.",
+      "row_id": null,
+      "source_ref": "#/texts/16",
+      "page_no": 1
+    },
+    {
+      "id": "t0029",
+      "tag": "li",
+      "text": "■ Зафиксировать результаты испытаний и остаточные замечания для устранения.",
+      "row_id": null,
+      "source_ref": "#/texts/17",
+      "page_no": 1
+    },
+    {
+      "id": "t0030",
+      "tag": "p",
+      "text": "Результат предварительной приёмки: работы выполнены в объёме, достаточном для опытной эксплуатации. Окончательное закрытие замечаний предусмотрено до 12.11.2026.",
+      "row_id": null,
+      "source_ref": "#/texts/18",
+      "page_no": 1
+    },
+    {
+      "id": "t0031",
+      "tag": "h1",
+      "text": "2. Реестр оборудования",
+      "row_id": null,
+      "source_ref": "#/texts/24",
+      "page_no": 2
+    },
+    {
+      "id": "t0032",
+      "tag": "p",
+      "text": "Состав и исходное состояние оборудования на объекте М-17",
+      "row_id": null,
+      "source_ref": "#/texts/25",
+      "page_no": 2
+    },
+    {
+      "id": "t0033",
+      "tag": "p",
+      "text": "Оборудование проверено по инвентарной ведомости ИВ-17/2026. Для строк реестра используются уникальные идентификаторы, включая серийные номера.",
+      "row_id": null,
+      "source_ref": "#/texts/26",
+      "page_no": 2
+    },
+    {
+      "id": "t0034",
+      "tag": "th",
+      "text": "Оборудование",
+      "row_id": "r0006",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0035",
+      "tag": "th",
+      "text": "Идентификация",
+      "row_id": "r0006",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0036",
+      "tag": "th",
+      "text": "Статус",
+      "row_id": "r0006",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0037",
+      "tag": "th",
+      "text": "Модель / тип",
+      "row_id": "r0007",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0038",
+      "tag": "th",
+      "text": "Назначение",
+      "row_id": "r0007",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0039",
+      "tag": "th",
+      "text": "Инв. №",
+      "row_id": "r0007",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0040",
+      "tag": "th",
+      "text": "Серийный №",
+      "row_id": "r0007",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0041",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0008",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0042",
+      "tag": "td",
+      "text": "Датчик T/H TH-450",
+      "row_id": "r0008",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0043",
+      "tag": "td",
+      "text": "Контроль микроклимата",
+      "row_id": "r0008",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0044",
+      "tag": "td",
+      "text": "ИНВ-10241",
+      "row_id": "r0008",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0045",
+      "tag": "td",
+      "text": "TH45-8841",
+      "row_id": "r0008",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0046",
+      "tag": "td",
+      "text": "Исправно",
+      "row_id": "r0008",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0047",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0009",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0048",
+      "tag": "td",
+      "text": "Датчик вибрации VB-20",
+      "row_id": "r0009",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0049",
+      "tag": "td",
+      "text": "Контроль двигателя",
+      "row_id": "r0009",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0050",
+      "tag": "td",
+      "text": "ИНВ-10242",
+      "row_id": "r0009",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0051",
+      "tag": "td",
+      "text": "VB20-3345",
+      "row_id": "r0009",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0052",
+      "tag": "td",
+      "text": "Исправно",
+      "row_id": "r0009",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0053",
+      "tag": "td",
+      "text": "3",
+      "row_id": "r0010",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0054",
+      "tag": "td",
+      "text": "Шлюз сбора GW-02",
+      "row_id": "r0010",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0055",
+      "tag": "td",
+      "text": "Передача данных",
+      "row_id": "r0010",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0056",
+      "tag": "td",
+      "text": "ИНВ-10243",
+      "row_id": "r0010",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0057",
+      "tag": "td",
+      "text": "GW02-1051",
+      "row_id": "r0010",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0058",
+      "tag": "td",
+      "text": "Исправно",
+      "row_id": "r0010",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0059",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0011",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0060",
+      "tag": "td",
+      "text": "Сервер ARCH-01",
+      "row_id": "r0011",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0061",
+      "tag": "td",
+      "text": "Архив измерений",
+      "row_id": "r0011",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0062",
+      "tag": "td",
+      "text": "ИНВ-10244",
+      "row_id": "r0011",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0063",
+      "tag": "td",
+      "text": "AR01-4708",
+      "row_id": "r0011",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0064",
+      "tag": "td",
+      "text": "Требуется маркировка",
+      "row_id": "r0011",
+      "source_ref": "#/tables/1"
+    },
+    {
+      "id": "t0065",
+      "tag": "h1",
+      "text": "2.1. Комплектность поставки",
+      "row_id": null,
+      "source_ref": "#/texts/27",
+      "page_no": 2
+    },
+    {
+      "id": "t0066",
+      "tag": "th",
+      "text": "Поз.",
+      "row_id": "r0012",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0067",
+      "tag": "th",
+      "text": "Наименование",
+      "row_id": "r0012",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0068",
+      "tag": "th",
+      "text": "План",
+      "row_id": "r0012",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0069",
+      "tag": "th",
+      "text": "Факт",
+      "row_id": "r0012",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0070",
+      "tag": "th",
+      "text": "Примечание",
+      "row_id": "r0012",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0071",
+      "tag": "td",
+      "text": "К-01",
+      "row_id": "r0013",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0072",
+      "tag": "td",
+      "text": "Кабельные линии (компл.)",
+      "row_id": "r0013",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0073",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0013",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0074",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0013",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0075",
+      "tag": "td",
+      "text": "Маркировка нанесена",
+      "row_id": "r0013",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0076",
+      "tag": "td",
+      "text": "К-02",
+      "row_id": "r0014",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0077",
+      "tag": "td",
+      "text": "Блоки питания 24 В (шт.)",
+      "row_id": "r0014",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0078",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0014",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0079",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0014",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0080",
+      "tag": "td",
+      "text": "Один резервный",
+      "row_id": "r0014",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0081",
+      "tag": "td",
+      "text": "К-03",
+      "row_id": "r0015",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0082",
+      "tag": "td",
+      "text": "Паспорт оборудования (шт.)",
+      "row_id": "r0015",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0083",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0015",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0084",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0015",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0085",
+      "tag": "td",
+      "text": "Оцифрованы",
+      "row_id": "r0015",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0086",
+      "tag": "td",
+      "text": "К-04",
+      "row_id": "r0016",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0087",
+      "tag": "td",
+      "text": "Защитные кожухи (шт.)",
+      "row_id": "r0016",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0088",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0016",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0089",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0016",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0090",
+      "tag": "td",
+      "text": "Установлены",
+      "row_id": "r0016",
+      "source_ref": "#/tables/2"
+    },
+    {
+      "id": "t0091",
+      "tag": "h1",
+      "text": "2.2. Замечания при первичном осмотре",
+      "row_id": null,
+      "source_ref": "#/texts/28",
+      "page_no": 2
+    },
+    {
+      "id": "t0092",
+      "tag": "th",
+      "text": "Код",
+      "row_id": "r0017",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0093",
+      "tag": "th",
+      "text": "Описание",
+      "row_id": "r0017",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0094",
+      "tag": "th",
+      "text": "Приоритет",
+      "row_id": "r0017",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0095",
+      "tag": "th",
+      "text": "Срок",
+      "row_id": "r0017",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0096",
+      "tag": "td",
+      "text": "OBS-01",
+      "row_id": "r0018",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0097",
+      "tag": "td",
+      "text": "Часть бирок на кабельных вводах не читается",
+      "row_id": "r0018",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0098",
+      "tag": "td",
+      "text": "Средний",
+      "row_id": "r0018",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0099",
+      "tag": "td",
+      "text": "10.11.2026",
+      "row_id": "r0018",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0100",
+      "tag": "td",
+      "text": "OBS-02",
+      "row_id": "r0019",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0101",
+      "tag": "td",
+      "text": "На серверном шкафу отсутствует новая маркировочная табличка",
+      "row_id": "r0019",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0102",
+      "tag": "td",
+      "text": "Низкий",
+      "row_id": "r0019",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0103",
+      "tag": "td",
+      "text": "12.11.2026",
+      "row_id": "r0019",
+      "source_ref": "#/tables/3"
+    },
+    {
+      "id": "t0104",
+      "tag": "p",
+      "text": "Примечание: сведения об оборудовании приведены на дату обследования. При изменении комплектности или статуса требуется актуализировать инвентарную ведомость.",
+      "row_id": null,
+      "source_ref": "#/texts/29",
+      "page_no": 2
+    },
+    {
+      "id": "t0105",
+      "tag": "h1",
+      "text": "3. Выполненные работы и стоимость",
+      "row_id": null,
+      "source_ref": "#/texts/35",
+      "page_no": 3
+    },
+    {
+      "id": "t0106",
+      "tag": "p",
+      "text": "Расчёт по договору ДГ-86/2026. Денежные суммы указаны в рублях РФ.",
+      "row_id": null,
+      "source_ref": "#/texts/36",
+      "page_no": 3
+    },
+    {
+      "id": "t0107",
+      "tag": "h1",
+      "text": "3.1. Детализация работ",
+      "row_id": null,
+      "source_ref": "#/texts/37",
+      "page_no": 3
+    },
+    {
+      "id": "t0108",
+      "tag": "th",
+      "text": "№",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0109",
+      "tag": "th",
+      "text": "Код",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0110",
+      "tag": "th",
+      "text": "Наименование работы",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0111",
+      "tag": "th",
+      "text": "Ед.",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0112",
+      "tag": "th",
+      "text": "Кол.",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0113",
+      "tag": "th",
+      "text": "Цена",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0114",
+      "tag": "th",
+      "text": "Сумма",
+      "row_id": "r0020",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0115",
+      "tag": "td",
+      "text": "Этап I. Поставка и монтаж",
+      "row_id": "r0021",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0116",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0117",
+      "tag": "td",
+      "text": "ПМ-01",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0118",
+      "tag": "td",
+      "text": "Монтаж датчиков и креплений",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0119",
+      "tag": "td",
+      "text": "шт.",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0120",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0121",
+      "tag": "td",
+      "text": "42 000",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0122",
+      "tag": "td",
+      "text": "168 000",
+      "row_id": "r0022",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0123",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0124",
+      "tag": "td",
+      "text": "ПМ-02",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0125",
+      "tag": "td",
+      "text": "Комплект силового подключения",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0126",
+      "tag": "td",
+      "text": "компл.",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0127",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0128",
+      "tag": "td",
+      "text": "27 500",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0129",
+      "tag": "td",
+      "text": "55 000",
+      "row_id": "r0023",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0130",
+      "tag": "td",
+      "text": "3",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0131",
+      "tag": "td",
+      "text": "ПМ-03",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0132",
+      "tag": "td",
+      "text": "Маркировка и кабельные работы",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0133",
+      "tag": "td",
+      "text": "компл.",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0134",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0135",
+      "tag": "td",
+      "text": "38 500",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0136",
+      "tag": "td",
+      "text": "38 500",
+      "row_id": "r0024",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0137",
+      "tag": "td",
+      "text": "Этап II. Настройка и интеграция",
+      "row_id": "r0025",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0138",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0139",
+      "tag": "td",
+      "text": "НИ-01",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0140",
+      "tag": "td",
+      "text": "Настройка шлюза и интерфейсов",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0141",
+      "tag": "td",
+      "text": "усл.",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0142",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0143",
+      "tag": "td",
+      "text": "62 000",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0144",
+      "tag": "td",
+      "text": "62 000",
+      "row_id": "r0026",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0145",
+      "tag": "td",
+      "text": "5",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0146",
+      "tag": "td",
+      "text": "НИ-02",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0147",
+      "tag": "td",
+      "text": "Интеграция с архивным сервером",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0148",
+      "tag": "td",
+      "text": "усл.",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0149",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0150",
+      "tag": "td",
+      "text": "94 000",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0151",
+      "tag": "td",
+      "text": "94 000",
+      "row_id": "r0027",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0152",
+      "tag": "td",
+      "text": "6",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0153",
+      "tag": "td",
+      "text": "НИ-03",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0154",
+      "tag": "td",
+      "text": "Подготовка эксплуатационной документации",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0155",
+      "tag": "td",
+      "text": "усл.",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0156",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0157",
+      "tag": "td",
+      "text": "28 000",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0158",
+      "tag": "td",
+      "text": "28 000",
+      "row_id": "r0028",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0159",
+      "tag": "td",
+      "text": "Этап III. Испытания и обучение",
+      "row_id": "r0029",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0160",
+      "tag": "td",
+      "text": "7",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0161",
+      "tag": "td",
+      "text": "ИС-01",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0162",
+      "tag": "td",
+      "text": "Функциональные и нагрузочные испытания",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0163",
+      "tag": "td",
+      "text": "усл.",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0164",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0165",
+      "tag": "td",
+      "text": "45 000",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0166",
+      "tag": "td",
+      "text": "45 000",
+      "row_id": "r0030",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0167",
+      "tag": "td",
+      "text": "8",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0168",
+      "tag": "td",
+      "text": "ИС-02",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0169",
+      "tag": "td",
+      "text": "Инструктаж персонала",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0170",
+      "tag": "td",
+      "text": "ч",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0171",
+      "tag": "td",
+      "text": "6",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0172",
+      "tag": "td",
+      "text": "3 500",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0173",
+      "tag": "td",
+      "text": "21 000",
+      "row_id": "r0031",
+      "source_ref": "#/tables/4"
+    },
+    {
+      "id": "t0174",
+      "tag": "td",
+      "text": "Итого без НДС",
+      "row_id": "r0032",
+      "source_ref": "#/tables/5"
+    },
+    {
+      "id": "t0175",
+      "tag": "td",
+      "text": "511 500",
+      "row_id": "r0032",
+      "source_ref": "#/tables/5"
+    },
+    {
+      "id": "t0176",
+      "tag": "td",
+      "text": "НДС 20 %",
+      "row_id": "r0033",
+      "source_ref": "#/tables/5"
+    },
+    {
+      "id": "t0177",
+      "tag": "td",
+      "text": "102 300",
+      "row_id": "r0033",
+      "source_ref": "#/tables/5"
+    },
+    {
+      "id": "t0178",
+      "tag": "td",
+      "text": "Всего к оплате",
+      "row_id": "r0034",
+      "source_ref": "#/tables/5"
+    },
+    {
+      "id": "t0179",
+      "tag": "td",
+      "text": "613 800",
+      "row_id": "r0034",
+      "source_ref": "#/tables/5"
+    },
+    {
+      "id": "t0180",
+      "tag": "h1",
+      "text": "3.2. Изменения объёма",
+      "row_id": null,
+      "source_ref": "#/texts/38",
+      "page_no": 3
+    },
+    {
+      "id": "t0181",
+      "tag": "p",
+      "text": "Дополнительные работы по заявке ЗР-17/04 не выполнялись. Отклонение итоговой суммы от согласованной сметы: 0 рублей. Оплата предусмотрена в течение 10 рабочих дней после подписания акта.",
+      "row_id": null,
+      "source_ref": "#/texts/39",
+      "page_no": 3
+    },
+    {
+      "id": "t0182",
+      "tag": "p",
+      "text": "Примечание к расчёту: стоимость сгруппирована по этапам. Итоговые суммы формируются по утверждённым объёмам работ и условиям договора.",
+      "row_id": null,
+      "source_ref": "#/texts/40",
+      "page_no": 3
+    },
+    {
+      "id": "t0183",
+      "tag": "h1",
+      "text": "4. Протокол испытаний и отклонения",
+      "row_id": null,
+      "source_ref": "#/texts/46",
+      "page_no": 4
+    },
+    {
+      "id": "t0184",
+      "tag": "p",
+      "text": "Испытания проведены 03.11.2026 под руководством инженера Морозова И. А.",
+      "row_id": null,
+      "source_ref": "#/texts/47",
+      "page_no": 4
+    },
+    {
+      "id": "t0185",
+      "tag": "h1",
+      "text": "4.1. Контрольные измерения",
+      "row_id": null,
+      "source_ref": "#/texts/48",
+      "page_no": 4
+    },
+    {
+      "id": "t0186",
+      "tag": "th",
+      "text": "№",
+      "row_id": "r0035",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0187",
+      "tag": "th",
+      "text": "Параметр",
+      "row_id": "r0035",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0188",
+      "tag": "th",
+      "text": "Допуск / норма",
+      "row_id": "r0035",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0189",
+      "tag": "th",
+      "text": "Факт",
+      "row_id": "r0035",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0190",
+      "tag": "th",
+      "text": "Результат",
+      "row_id": "r0035",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0191",
+      "tag": "th",
+      "text": "Метод",
+      "row_id": "r0035",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0192",
+      "tag": "td",
+      "text": "1",
+      "row_id": "r0036",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0193",
+      "tag": "td",
+      "text": "Напряжение питания",
+      "row_id": "r0036",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0194",
+      "tag": "td",
+      "text": "24 ± 1 В",
+      "row_id": "r0036",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0195",
+      "tag": "td",
+      "text": "24,2 В",
+      "row_id": "r0036",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0196",
+      "tag": "td",
+      "text": "Соответствует",
+      "row_id": "r0036",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0197",
+      "tag": "td",
+      "text": "Мультиметр",
+      "row_id": "r0036",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0198",
+      "tag": "td",
+      "text": "2",
+      "row_id": "r0037",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0199",
+      "tag": "td",
+      "text": "Интервал опроса",
+      "row_id": "r0037",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0200",
+      "tag": "td",
+      "text": "≤ 60 с",
+      "row_id": "r0037",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0201",
+      "tag": "td",
+      "text": "43 с",
+      "row_id": "r0037",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0202",
+      "tag": "td",
+      "text": "Соответствует",
+      "row_id": "r0037",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0203",
+      "tag": "td",
+      "text": "Лог шлюза",
+      "row_id": "r0037",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0204",
+      "tag": "td",
+      "text": "3",
+      "row_id": "r0038",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0205",
+      "tag": "td",
+      "text": "Потеря пакетов",
+      "row_id": "r0038",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0206",
+      "tag": "td",
+      "text": "≤ 1,0 %",
+      "row_id": "r0038",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0207",
+      "tag": "td",
+      "text": "0,4 %",
+      "row_id": "r0038",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0208",
+      "tag": "td",
+      "text": "Соответствует",
+      "row_id": "r0038",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0209",
+      "tag": "td",
+      "text": "Тест сети",
+      "row_id": "r0038",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0210",
+      "tag": "td",
+      "text": "4",
+      "row_id": "r0039",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0211",
+      "tag": "td",
+      "text": "Переключение резерва",
+      "row_id": "r0039",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0212",
+      "tag": "td",
+      "text": "≤ 30 с",
+      "row_id": "r0039",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0213",
+      "tag": "td",
+      "text": "19 с",
+      "row_id": "r0039",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0214",
+      "tag": "td",
+      "text": "Соответствует",
+      "row_id": "r0039",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0215",
+      "tag": "td",
+      "text": "Сценарий R2",
+      "row_id": "r0039",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0216",
+      "tag": "td",
+      "text": "5",
+      "row_id": "r0040",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0217",
+      "tag": "td",
+      "text": "Доступность архива",
+      "row_id": "r0040",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0218",
+      "tag": "td",
+      "text": "≥ 99,0 %",
+      "row_id": "r0040",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0219",
+      "tag": "td",
+      "text": "99,6 %",
+      "row_id": "r0040",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0220",
+      "tag": "td",
+      "text": "Соответствует",
+      "row_id": "r0040",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0221",
+      "tag": "td",
+      "text": "Журнал",
+      "row_id": "r0040",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0222",
+      "tag": "td",
+      "text": "6",
+      "row_id": "r0041",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0223",
+      "tag": "td",
+      "text": "Влажность шкафа",
+      "row_id": "r0041",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0224",
+      "tag": "td",
+      "text": "≤ 65 %",
+      "row_id": "r0041",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0225",
+      "tag": "td",
+      "text": "58 %",
+      "row_id": "r0041",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0226",
+      "tag": "td",
+      "text": "Соответствует",
+      "row_id": "r0041",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0227",
+      "tag": "td",
+      "text": "TH-450",
+      "row_id": "r0041",
+      "source_ref": "#/tables/6"
+    },
+    {
+      "id": "t0228",
+      "tag": "h1",
+      "text": "4.2. Схема взаимодействия оборудования",
+      "row_id": null,
+      "source_ref": "#/texts/49",
+      "page_no": 4
+    },
+    {
+      "id": "t0229",
+      "tag": "p",
+      "text": "Схема носит справочный характер и не заменяет рабочие чертежи и кабельный журнал объекта.",
+      "row_id": null,
+      "source_ref": "#/texts/58",
+      "page_no": 4
+    },
+    {
+      "id": "t0230",
+      "tag": "h1",
+      "text": "4.3. Журнал замечаний",
+      "row_id": null,
+      "source_ref": "#/texts/59",
+      "page_no": 4
+    },
+    {
+      "id": "t0231",
+      "tag": "th",
+      "text": "Код",
+      "row_id": "r0042",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0232",
+      "tag": "th",
+      "text": "Описание",
+      "row_id": "r0042",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0233",
+      "tag": "th",
+      "text": "Ответственный",
+      "row_id": "r0042",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0234",
+      "tag": "th",
+      "text": "Срок",
+      "row_id": "r0042",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0235",
+      "tag": "th",
+      "text": "Статус",
+      "row_id": "r0042",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0236",
+      "tag": "td",
+      "text": "OBS-01",
+      "row_id": "r0043",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0237",
+      "tag": "td",
+      "text": "Заменить бирки на двух кабельных вводах",
+      "row_id": "r0043",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0238",
+      "tag": "td",
+      "text": "Павлова Е. Н.",
+      "row_id": "r0043",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0239",
+      "tag": "td",
+      "text": "10.11.2026",
+      "row_id": "r0043",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0240",
+      "tag": "td",
+      "text": "Открыто",
+      "row_id": "r0043",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0241",
+      "tag": "td",
+      "text": "OBS-02",
+      "row_id": "r0044",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0242",
+      "tag": "td",
+      "text": "Установить маркировочную табличку шкафа",
+      "row_id": "r0044",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0243",
+      "tag": "td",
+      "text": "Сидоров Р. М.",
+      "row_id": "r0044",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0244",
+      "tag": "td",
+      "text": "12.11.2026",
+      "row_id": "r0044",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0245",
+      "tag": "td",
+      "text": "Открыто",
+      "row_id": "r0044",
+      "source_ref": "#/tables/7"
+    },
+    {
+      "id": "t0246",
+      "tag": "p",
+      "text": "Вывод по испытаниям: все шесть контрольных показателей соответствуют допускам. Два замечания относятся к маркировке и не препятствуют опытной эксплуатации.",
+      "row_id": null,
+      "source_ref": "#/texts/60",
+      "page_no": 4
+    },
+    {
+      "id": "t0247",
+      "tag": "h1",
+      "text": "5. Решение комиссии и подписи",
+      "row_id": null,
+      "source_ref": "#/texts/66",
+      "page_no": 5
+    },
+    {
+      "id": "t0248",
+      "tag": "p",
+      "text": "Итоговая приёмка работ по узлу мониторинга М-17",
+      "row_id": null,
+      "source_ref": "#/texts/67",
+      "page_no": 5
+    },
+    {
+      "id": "t0249",
+      "tag": "h1",
+      "text": "5.1. Проверка критериев приёмки",
+      "row_id": null,
+      "source_ref": "#/texts/68",
+      "page_no": 5
+    },
+    {
+      "id": "t0250",
+      "tag": "th",
+      "text": "Критерий",
+      "row_id": "r0045",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0251",
+      "tag": "th",
+      "text": "Требование",
+      "row_id": "r0045",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0252",
+      "tag": "th",
+      "text": "Результат",
+      "row_id": "r0045",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0253",
+      "tag": "th",
+      "text": "Отметка",
+      "row_id": "r0045",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0254",
+      "tag": "td",
+      "text": "Комплектность",
+      "row_id": "r0046",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0255",
+      "tag": "td",
+      "text": "4 основных устройства",
+      "row_id": "r0046",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0256",
+      "tag": "td",
+      "text": "4 устройства",
+      "row_id": "r0046",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0257",
+      "tag": "td",
+      "text": "Выполнено",
+      "row_id": "r0046",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0258",
+      "tag": "td",
+      "text": "Функциональность",
+      "row_id": "r0047",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0259",
+      "tag": "td",
+      "text": "6 испытаний",
+      "row_id": "r0047",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0260",
+      "tag": "td",
+      "text": "6 соответствуют",
+      "row_id": "r0047",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0261",
+      "tag": "td",
+      "text": "Выполнено",
+      "row_id": "r0047",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0262",
+      "tag": "td",
+      "text": "Документация",
+      "row_id": "r0048",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0263",
+      "tag": "td",
+      "text": "Комплект 4 паспортов",
+      "row_id": "r0048",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0264",
+      "tag": "td",
+      "text": "4 паспорта",
+      "row_id": "r0048",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0265",
+      "tag": "td",
+      "text": "Выполнено",
+      "row_id": "r0048",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0266",
+      "tag": "td",
+      "text": "Маркировка",
+      "row_id": "r0049",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0267",
+      "tag": "td",
+      "text": "Все элементы промаркированы",
+      "row_id": "r0049",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0268",
+      "tag": "td",
+      "text": "2 замечания",
+      "row_id": "r0049",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0269",
+      "tag": "td",
+      "text": "Частично",
+      "row_id": "r0049",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0270",
+      "tag": "td",
+      "text": "Инструктаж",
+      "row_id": "r0050",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0271",
+      "tag": "td",
+      "text": "Не менее 4 участников",
+      "row_id": "r0050",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0272",
+      "tag": "td",
+      "text": "6 участников",
+      "row_id": "r0050",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0273",
+      "tag": "td",
+      "text": "Выполнено",
+      "row_id": "r0050",
+      "source_ref": "#/tables/8"
+    },
+    {
+      "id": "t0274",
+      "tag": "h1",
+      "text": "5.2. Решение комиссии",
+      "row_id": null,
+      "source_ref": "#/texts/69",
+      "page_no": 5
+    },
+    {
+      "id": "t0275",
+      "tag": "p",
+      "text": "Комиссия установила: работы по договору ДГ-86/2026 на общую сумму 613 800 руб. выполнены. Оборудование допускается к опытной эксплуатации с обязательным устранением замечаний OBS-01 и OBS-02 в согласованные сроки.",
+      "row_id": null,
+      "source_ref": "#/texts/70",
+      "page_no": 5
+    },
+    {
+      "id": "t0276",
+      "tag": "p",
+      "text": "Статус решения: ПРИНЯТО С ЗАМЕЧАНИЯМИ. Дата решения: 05.11.2026. Контрольное закрытие: 12.11.2026.",
+      "row_id": null,
+      "source_ref": "#/texts/71",
+      "page_no": 5
+    },
+    {
+      "id": "t0277",
+      "tag": "h1",
+      "text": "5.3. План завершающих действий",
+      "row_id": null,
+      "source_ref": "#/texts/72",
+      "page_no": 5
+    },
+    {
+      "id": "t0278",
+      "tag": "th",
+      "text": "Действие",
+      "row_id": "r0051",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0279",
+      "tag": "th",
+      "text": "Ответственный",
+      "row_id": "r0051",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0280",
+      "tag": "th",
+      "text": "Дата завершения",
+      "row_id": "r0051",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0281",
+      "tag": "td",
+      "text": "Обновить маркировку вводов",
+      "row_id": "r0052",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0282",
+      "tag": "td",
+      "text": "Павлова Е. Н.",
+      "row_id": "r0052",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0283",
+      "tag": "td",
+      "text": "10.11.2026",
+      "row_id": "r0052",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0284",
+      "tag": "td",
+      "text": "Установить табличку шкафа",
+      "row_id": "r0053",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0285",
+      "tag": "td",
+      "text": "Сидоров Р. М.",
+      "row_id": "r0053",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0286",
+      "tag": "td",
+      "text": "12.11.2026",
+      "row_id": "r0053",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0287",
+      "tag": "td",
+      "text": "Передать итоговый фотоотчёт",
+      "row_id": "r0054",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0288",
+      "tag": "td",
+      "text": "Морозов И. А.",
+      "row_id": "r0054",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0289",
+      "tag": "td",
+      "text": "13.11.2026",
+      "row_id": "r0054",
+      "source_ref": "#/tables/9"
+    },
+    {
+      "id": "t0290",
+      "tag": "h1",
+      "text": "5.4. Подписи сторон",
+      "row_id": null,
+      "source_ref": "#/texts/73",
+      "page_no": 5
+    },
+    {
+      "id": "t0291",
+      "tag": "th",
+      "text": "Сторона / должность",
+      "row_id": "r0055",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0292",
+      "tag": "th",
+      "text": "Ф. И. О.",
+      "row_id": "r0055",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0293",
+      "tag": "th",
+      "text": "Подпись",
+      "row_id": "r0055",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0294",
+      "tag": "th",
+      "text": "Дата",
+      "row_id": "r0055",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0295",
+      "tag": "td",
+      "text": "Представитель заказчика",
+      "row_id": "r0056",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0296",
+      "tag": "td",
+      "text": "Громова А. В.",
+      "row_id": "r0056",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0297",
+      "tag": "td",
+      "text": "____________",
+      "row_id": "r0056",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0298",
+      "tag": "td",
+      "text": "05.11.2026",
+      "row_id": "r0056",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0299",
+      "tag": "td",
+      "text": "Руководитель исполнителя",
+      "row_id": "r0057",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0300",
+      "tag": "td",
+      "text": "Морозов И. А.",
+      "row_id": "r0057",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0301",
+      "tag": "td",
+      "text": "____________",
+      "row_id": "r0057",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0302",
+      "tag": "td",
+      "text": "05.11.2026",
+      "row_id": "r0057",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0303",
+      "tag": "td",
+      "text": "Инженер по испытаниям",
+      "row_id": "r0058",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0304",
+      "tag": "td",
+      "text": "Павлова Е. Н.",
+      "row_id": "r0058",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0305",
+      "tag": "td",
+      "text": "____________",
+      "row_id": "r0058",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0306",
+      "tag": "td",
+      "text": "05.11.2026",
+      "row_id": "r0058",
+      "source_ref": "#/tables/10"
+    },
+    {
+      "id": "t0307",
+      "tag": "p",
+      "text": "Приложения: 1. Ведомость оборудования ИВ-17/2026; 2. Протокол испытаний ПИ-17/03; 3. Фотофиксация узла М-17.",
+      "row_id": null,
+      "source_ref": "#/texts/74",
+      "page_no": 5
+    },
+    {
+      "id": "t0308",
+      "tag": "p",
+      "text": "Настоящий акт составлен в двух экземплярах, имеющих одинаковую юридическую силу. Номер акта: АП-2026/047.",
+      "row_id": null,
+      "source_ref": "#/texts/75",
+      "page_no": 5
+    }
+  ],
+  "tables": [
+    {
+      "id": "table_001",
+      "rows": [
+        {
+          "id": "r0001",
+          "cells": [
+            "Номер договора",
+            "ДГ-86/2026",
+            "Дата договора",
+            "12.09.2026"
+          ]
+        },
+        {
+          "id": "r0002",
+          "cells": [
+            "Заказчик",
+            "ООО «Вектор-Сервис»",
+            "Исполнитель",
+            "ООО «НордПроект Лаб»"
+          ]
+        },
+        {
+          "id": "r0003",
+          "cells": [
+            "Объект",
+            "Узел мониторинга М-17",
+            "Адрес объекта",
+            "г. Казань, ул. Техническая, д. 14"
+          ]
+        },
+        {
+          "id": "r0004",
+          "cells": [
+            "Дата начала",
+            "14.10.2026",
+            "Дата окончания",
+            "03.11.2026"
+          ]
+        },
+        {
+          "id": "r0005",
+          "cells": [
+            "Ответственный",
+            "Морозов И. А.",
+            "Контакт",
+            "+7 (843) 555-18-42"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_002",
+      "rows": [
+        {
+          "id": "r0006",
+          "cells": [
+            "",
+            "Оборудование",
+            "",
+            "Идентификация",
+            "",
+            "Статус"
+          ]
+        },
+        {
+          "id": "r0007",
+          "cells": [
+            "",
+            "Модель / тип",
+            "Назначение",
+            "Инв. №",
+            "Серийный №",
+            ""
+          ]
+        },
+        {
+          "id": "r0008",
+          "cells": [
+            "1",
+            "Датчик T/H TH-450",
+            "Контроль микроклимата",
+            "ИНВ-10241",
+            "TH45-8841",
+            "Исправно"
+          ]
+        },
+        {
+          "id": "r0009",
+          "cells": [
+            "2",
+            "Датчик вибрации VB-20",
+            "Контроль двигателя",
+            "ИНВ-10242",
+            "VB20-3345",
+            "Исправно"
+          ]
+        },
+        {
+          "id": "r0010",
+          "cells": [
+            "3",
+            "Шлюз сбора GW-02",
+            "Передача данных",
+            "ИНВ-10243",
+            "GW02-1051",
+            "Исправно"
+          ]
+        },
+        {
+          "id": "r0011",
+          "cells": [
+            "4",
+            "Сервер ARCH-01",
+            "Архив измерений",
+            "ИНВ-10244",
+            "AR01-4708",
+            "Требуется маркировка"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_003",
+      "rows": [
+        {
+          "id": "r0012",
+          "cells": [
+            "Поз.",
+            "Наименование",
+            "План",
+            "Факт",
+            "Примечание"
+          ]
+        },
+        {
+          "id": "r0013",
+          "cells": [
+            "К-01",
+            "Кабельные линии (компл.)",
+            "2",
+            "2",
+            "Маркировка нанесена"
+          ]
+        },
+        {
+          "id": "r0014",
+          "cells": [
+            "К-02",
+            "Блоки питания 24 В (шт.)",
+            "2",
+            "2",
+            "Один резервный"
+          ]
+        },
+        {
+          "id": "r0015",
+          "cells": [
+            "К-03",
+            "Паспорт оборудования (шт.)",
+            "4",
+            "4",
+            "Оцифрованы"
+          ]
+        },
+        {
+          "id": "r0016",
+          "cells": [
+            "К-04",
+            "Защитные кожухи (шт.)",
+            "4",
+            "4",
+            "Установлены"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_004",
+      "rows": [
+        {
+          "id": "r0017",
+          "cells": [
+            "Код",
+            "Описание",
+            "Приоритет",
+            "Срок"
+          ]
+        },
+        {
+          "id": "r0018",
+          "cells": [
+            "OBS-01",
+            "Часть бирок на кабельных вводах не читается",
+            "Средний",
+            "10.11.2026"
+          ]
+        },
+        {
+          "id": "r0019",
+          "cells": [
+            "OBS-02",
+            "На серверном шкафу отсутствует новая маркировочная табличка",
+            "Низкий",
+            "12.11.2026"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_005",
+      "rows": [
+        {
+          "id": "r0020",
+          "cells": [
+            "№",
+            "Код",
+            "Наименование работы",
+            "Ед.",
+            "Кол.",
+            "Цена",
+            "Сумма"
+          ]
+        },
+        {
+          "id": "r0021",
+          "cells": [
+            "Этап I. Поставка и монтаж"
+          ]
+        },
+        {
+          "id": "r0022",
+          "cells": [
+            "1",
+            "ПМ-01",
+            "Монтаж датчиков и креплений",
+            "шт.",
+            "4",
+            "42 000",
+            "168 000"
+          ]
+        },
+        {
+          "id": "r0023",
+          "cells": [
+            "2",
+            "ПМ-02",
+            "Комплект силового подключения",
+            "компл.",
+            "2",
+            "27 500",
+            "55 000"
+          ]
+        },
+        {
+          "id": "r0024",
+          "cells": [
+            "3",
+            "ПМ-03",
+            "Маркировка и кабельные работы",
+            "компл.",
+            "1",
+            "38 500",
+            "38 500"
+          ]
+        },
+        {
+          "id": "r0025",
+          "cells": [
+            "Этап II. Настройка и интеграция"
+          ]
+        },
+        {
+          "id": "r0026",
+          "cells": [
+            "4",
+            "НИ-01",
+            "Настройка шлюза и интерфейсов",
+            "усл.",
+            "1",
+            "62 000",
+            "62 000"
+          ]
+        },
+        {
+          "id": "r0027",
+          "cells": [
+            "5",
+            "НИ-02",
+            "Интеграция с архивным сервером",
+            "усл.",
+            "1",
+            "94 000",
+            "94 000"
+          ]
+        },
+        {
+          "id": "r0028",
+          "cells": [
+            "6",
+            "НИ-03",
+            "Подготовка эксплуатационной документации",
+            "усл.",
+            "1",
+            "28 000",
+            "28 000"
+          ]
+        },
+        {
+          "id": "r0029",
+          "cells": [
+            "Этап III. Испытания и обучение"
+          ]
+        },
+        {
+          "id": "r0030",
+          "cells": [
+            "7",
+            "ИС-01",
+            "Функциональные и нагрузочные испытания",
+            "усл.",
+            "1",
+            "45 000",
+            "45 000"
+          ]
+        },
+        {
+          "id": "r0031",
+          "cells": [
+            "8",
+            "ИС-02",
+            "Инструктаж персонала",
+            "ч",
+            "6",
+            "3 500",
+            "21 000"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_006",
+      "rows": [
+        {
+          "id": "r0032",
+          "cells": [
+            "Итого без НДС",
+            "511 500"
+          ]
+        },
+        {
+          "id": "r0033",
+          "cells": [
+            "НДС 20 %",
+            "102 300"
+          ]
+        },
+        {
+          "id": "r0034",
+          "cells": [
+            "Всего к оплате",
+            "613 800"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_007",
+      "rows": [
+        {
+          "id": "r0035",
+          "cells": [
+            "№",
+            "Параметр",
+            "Допуск / норма",
+            "Факт",
+            "Результат",
+            "Метод"
+          ]
+        },
+        {
+          "id": "r0036",
+          "cells": [
+            "1",
+            "Напряжение питания",
+            "24 ± 1 В",
+            "24,2 В",
+            "Соответствует",
+            "Мультиметр"
+          ]
+        },
+        {
+          "id": "r0037",
+          "cells": [
+            "2",
+            "Интервал опроса",
+            "≤ 60 с",
+            "43 с",
+            "Соответствует",
+            "Лог шлюза"
+          ]
+        },
+        {
+          "id": "r0038",
+          "cells": [
+            "3",
+            "Потеря пакетов",
+            "≤ 1,0 %",
+            "0,4 %",
+            "Соответствует",
+            "Тест сети"
+          ]
+        },
+        {
+          "id": "r0039",
+          "cells": [
+            "4",
+            "Переключение резерва",
+            "≤ 30 с",
+            "19 с",
+            "Соответствует",
+            "Сценарий R2"
+          ]
+        },
+        {
+          "id": "r0040",
+          "cells": [
+            "5",
+            "Доступность архива",
+            "≥ 99,0 %",
+            "99,6 %",
+            "Соответствует",
+            "Журнал"
+          ]
+        },
+        {
+          "id": "r0041",
+          "cells": [
+            "6",
+            "Влажность шкафа",
+            "≤ 65 %",
+            "58 %",
+            "Соответствует",
+            "TH-450"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_008",
+      "rows": [
+        {
+          "id": "r0042",
+          "cells": [
+            "Код",
+            "Описание",
+            "Ответственный",
+            "Срок",
+            "Статус"
+          ]
+        },
+        {
+          "id": "r0043",
+          "cells": [
+            "OBS-01",
+            "Заменить бирки на двух кабельных вводах",
+            "Павлова Е. Н.",
+            "10.11.2026",
+            "Открыто"
+          ]
+        },
+        {
+          "id": "r0044",
+          "cells": [
+            "OBS-02",
+            "Установить маркировочную табличку шкафа",
+            "Сидоров Р. М.",
+            "12.11.2026",
+            "Открыто"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_009",
+      "rows": [
+        {
+          "id": "r0045",
+          "cells": [
+            "Критерий",
+            "Требование",
+            "Результат",
+            "Отметка"
+          ]
+        },
+        {
+          "id": "r0046",
+          "cells": [
+            "Комплектность",
+            "4 основных устройства",
+            "4 устройства",
+            "Выполнено"
+          ]
+        },
+        {
+          "id": "r0047",
+          "cells": [
+            "Функциональность",
+            "6 испытаний",
+            "6 соответствуют",
+            "Выполнено"
+          ]
+        },
+        {
+          "id": "r0048",
+          "cells": [
+            "Документация",
+            "Комплект 4 паспортов",
+            "4 паспорта",
+            "Выполнено"
+          ]
+        },
+        {
+          "id": "r0049",
+          "cells": [
+            "Маркировка",
+            "Все элементы промаркированы",
+            "2 замечания",
+            "Частично"
+          ]
+        },
+        {
+          "id": "r0050",
+          "cells": [
+            "Инструктаж",
+            "Не менее 4 участников",
+            "6 участников",
+            "Выполнено"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_010",
+      "rows": [
+        {
+          "id": "r0051",
+          "cells": [
+            "Действие",
+            "Ответственный",
+            "Дата завершения"
+          ]
+        },
+        {
+          "id": "r0052",
+          "cells": [
+            "Обновить маркировку вводов",
+            "Павлова Е. Н.",
+            "10.11.2026"
+          ]
+        },
+        {
+          "id": "r0053",
+          "cells": [
+            "Установить табличку шкафа",
+            "Сидоров Р. М.",
+            "12.11.2026"
+          ]
+        },
+        {
+          "id": "r0054",
+          "cells": [
+            "Передать итоговый фотоотчёт",
+            "Морозов И. А.",
+            "13.11.2026"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "table_011",
+      "rows": [
+        {
+          "id": "r0055",
+          "cells": [
+            "Сторона / должность",
+            "Ф. И. О.",
+            "Подпись",
+            "Дата"
+          ]
+        },
+        {
+          "id": "r0056",
+          "cells": [
+            "Представитель заказчика",
+            "Громова А. В.",
+            "____________",
+            "05.11.2026"
+          ]
+        },
+        {
+          "id": "r0057",
+          "cells": [
+            "Руководитель исполнителя",
+            "Морозов И. А.",
+            "____________",
+            "05.11.2026"
+          ]
+        },
+        {
+          "id": "r0058",
+          "cells": [
+            "Инженер по испытаниям",
+            "Павлова Е. Н.",
+            "____________",
+            "05.11.2026"
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "furniture_omitted",
+    "picture_omitted:#/pictures/0",
+    "picture_omitted:#/pictures/1"
+  ],
+  "docling_version": "1.10.0"
+}

@@ -12,6 +12,7 @@ from app.config import (
     MAX_FORMAT_BYTES,
     MAX_REPORT_DATA_BYTES,
     MAX_TOTAL_OUTPUT_BYTES,
+    REPORT_KIND_HEADINGS,
     TEMPLATE_IDS,
     TEMPLATE_VERSIONS,
     reader_variant,
@@ -35,6 +36,7 @@ CONTENT_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "xml": "application/xml",
 }
 
 
@@ -194,6 +196,8 @@ def _render_prepared_bytes(original, data, template_id, template_version, format
     style_bytes, files = load_template(template_id, template_version)
     validate_graph_template(data, template_version)
     style = json.loads(style_bytes)
+    if template_id == "corporate":
+        style["heading"] = REPORT_KIND_HEADINGS[data["metadata"]["report_kind"]]
     variant = reader_variant(template_id, template_version)
     reader = variant is not None
     cached = {}

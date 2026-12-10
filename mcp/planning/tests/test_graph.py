@@ -7,16 +7,14 @@ normalization, bool lag rejection, and safe E_* errors.
 Uses validate_planning_rows directly plus a tiny fake estimator; SAMPO
 execution is avoided except for pre-import validation paths.
 """
+
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from planning_adapter import graph_adapter as ga  # noqa: E402
 from planning_adapter.config import (  # noqa: E402
@@ -28,19 +26,16 @@ from planning_adapter.config import (  # noqa: E402
     E_LIMIT_EDGES,
     E_LIMIT_ROWS,
     E_LIMIT_STRUCTURE,
-    E_RESOURCE_MODEL_MISSING,
+    E_INTERNAL,
     E_UNKNOWN_PREDECESSOR,
     PLANNING_MAX_EDGES_PER_ROW,
+    PLANNING_MAX_ROWS,
     PLANNING_MAX_STRUCTURE_ITEMS,
 )
 from planning_adapter.models import PlanningEdge, PlanningRow  # noqa: E402
 
-# Source packages are packaged under planning/sources and imported through the
-# adapter; this suite keeps the graph test independent from those packages.
-
 
 def mk(aid: str, edges: list | None = None, structure: list | None = None) -> PlanningRow:
-    """Build a minimal valid row with the given id."""
     return PlanningRow(
         activity_id=aid,
         activity_name=f"name-{aid}",
@@ -53,7 +48,6 @@ def mk(aid: str, edges: list | None = None, structure: list | None = None) -> Pl
 
 
 def code(exc: BaseException) -> str:
-    """Return the safe E_* prefix of an error message."""
     return str(exc).split(":")[0].strip()
 
 
@@ -61,16 +55,13 @@ class FakeEstimator:
     """Tiny source-compatible estimator without SAMPO imports."""
 
     def find_work_resources(self, model_name, work_volume, resource_name=None):
-        """Return empty requirements deterministically."""
         return []
 
     def estimate_time(self, work_unit, worker_list):
-        """Return a fixed duration marker."""
         return object()
 
 
 def test_deterministic_input_order() -> None:
-    """Normalized edges follow input row order, not sorted order."""
     fwd = [mk("A"), mk("B", edges=[("A", "FS", 0)]), mk("C", edges=[("B", "FS", 1)])]
     edges = ga.validate_planning_rows(fwd)
     assert [(e.predecessor_id, e.successor_id) for e in edges] == [("A", "B"), ("B", "C")]
@@ -80,22 +71,22 @@ def test_deterministic_input_order() -> None:
 
 
 def test_duplicate_ids_rejected() -> None:
-    """Duplicate activity_id values fail with E_DUPLICATE_ID."""
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([mk("A"), mk("A")])
     assert code(ctx.value) == E_DUPLICATE_ID
     assert ctx.value.__cause__ is None
+    with pytest.raises(ValueError) as padded:
+        ga.validate_planning_rows([mk("A"), mk(" A ")])
+    assert code(padded.value) == E_DUPLICATE_ID
 
 
 def test_unknown_predecessor_rejected() -> None:
-    """Edges pointing outside the known id set fail safely."""
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([mk("A"), mk("B", edges=[("MISSING", "FS", 0)])])
     assert code(ctx.value) == E_UNKNOWN_PREDECESSOR
 
 
 def test_cycles_rejected() -> None:
-    """Two-node cycles and self loops fail with E_CYCLE_DETECTED."""
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([mk("A", edges=[("B", "FS", 0)]), mk("B", edges=[("A", "FS", 0)])])
     assert code(ctx.value) == E_CYCLE_DETECTED
@@ -105,27 +96,24 @@ def test_cycles_rejected() -> None:
 
 
 def test_empty_rows_rejected() -> None:
-    """Empty input fails with E_EMPTY_ROWS."""
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([])
     assert code(ctx.value) == E_EMPTY_ROWS
 
 
 def test_per_row_edge_bound() -> None:
-    """More than PLANNING_MAX_EDGES_PER_ROW edges fails without truncate."""
     many = [("A1", "FS", 0)] * (PLANNING_MAX_EDGES_PER_ROW + 1)
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([mk("A1", edges=many)])
     assert code(ctx.value) == E_LIMIT_EDGES
-    ok = [("A1", "FS", 0)] * PLANNING_MAX_EDGES_PER_ROW
+    ok = [("A1", "FS", 0)] + [(f"P{i}", "FS", 0) for i in range(1, PLANNING_MAX_EDGES_PER_ROW)]
     # Self-loop at the bound still reaches cycle check, proving bound passed.
     with pytest.raises(ValueError) as ctx2:
-        ga.validate_planning_rows([mk("A1", edges=ok)])
+        ga.validate_planning_rows([mk("A1", edges=ok), *(mk(edge[0]) for edge in ok[1:])])
     assert code(ctx2.value) == E_CYCLE_DETECTED
 
 
 def test_per_row_structure_bound() -> None:
-    """More than PLANNING_MAX_STRUCTURE_ITEMS items fails safely."""
     many = [(f"C{i}", f"N{i}", 1, 1) for i in range(PLANNING_MAX_STRUCTURE_ITEMS + 1)]
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([mk("A1", structure=many)])
@@ -133,18 +121,16 @@ def test_per_row_structure_bound() -> None:
 
 
 def test_rows_bound() -> None:
-    """More than 200 rows fails with E_LIMIT_ROWS."""
-    rows = [mk(f"A{i:04d}") for i in range(201)]
+    rows = [mk(f"A{i:04d}") for i in range(PLANNING_MAX_ROWS + 1)]
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows(rows)
     assert code(ctx.value) == E_LIMIT_ROWS
 
 
 def test_connection_allowlist_and_normalization() -> None:
-    """FS/SS/FF normalize; SF fails at graph; unknown types fail at model."""
-    rows = [mk("A"), mk("B", edges=[("A", "FS", 2)]), mk("C", edges=[("A", "SS", 0), ("B", "FF", -1)])]
+    rows = [mk("A"), mk("B", edges=[("A", "FS", 2)]), mk("C", edges=[("A", "SS", 0), ("B", "FS", 0)])]
     edges = ga.validate_planning_rows(rows)
-    assert [(e.connection_type, e.lag) for e in edges] == [("FS", 2), ("SS", 0), ("FF", -1)]
+    assert [(e.connection_type, e.lag) for e in edges] == [("FS", 2), ("SS", 0), ("FS", 0)]
     assert all(isinstance(e, PlanningEdge) for e in edges)
     # SF passes the input model for CSV compatibility but is rejected by graph.
     with pytest.raises(ValueError) as ctx:
@@ -156,21 +142,27 @@ def test_connection_allowlist_and_normalization() -> None:
             mk("B", edges=[("A", bad, 0)])
 
 
+@pytest.mark.parametrize("bad", [("SS", 2), ("SS", -1), ("FF", 0), ("FF", 2), ("FF", -1)])
+def test_ss_and_ff_keep_their_original_type_and_day_lag(bad) -> None:
+    connection, lag = bad
+    edges = ga.validate_planning_rows([mk("A"), mk("B", edges=[("A", connection, lag)])])
+    assert [(edge.connection_type, edge.lag) for edge in edges] == [(connection, lag)]
+
+
 def test_bool_lag_rejected() -> None:
-    """Bool lag fails at model and graph layers with safe codes."""
     with pytest.raises(ValidationError):
         PlanningEdge(predecessor_id="A", successor_id="B", connection_type="FS", lag=True)  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
         PlanningRow(activity_id="B", activity_name="n", volume=1.0, measurement="m", edges=[("A", "FS", True)])  # type: ignore[list-item]
-    stub = SimpleNamespace(activity_id="A", edges=[("A", "FS", True)], structure=[],
-                            volume=1.0, measurement="pcs", enriched=None)
+    stub = SimpleNamespace(
+        activity_id="A", edges=[("A", "FS", True)], structure=[], volume=1.0, measurement="pcs", enriched=None
+    )
     with pytest.raises(ValueError) as ctx:
         ga.validate_planning_rows([stub])  # type: ignore[list-item]
     assert code(ctx.value) == E_EDGE_INVALID
 
 
 def test_safe_error_codes_and_no_leak() -> None:
-    """All validation errors use closed E_* codes without raw secrets."""
     secret = "SECRET-9f3a"
     cases = [
         ([mk("A"), mk("A")], E_DUPLICATE_ID),
@@ -187,22 +179,19 @@ def test_safe_error_codes_and_no_leak() -> None:
 
 
 def test_fake_estimator_satisfies_protocol() -> None:
-    """Tiny fake estimator passes the runtime protocol check."""
     assert isinstance(FakeEstimator(), ga.WorkEstimatorProtocol)
 
 
 def test_build_rejects_bad_estimator_without_sampo() -> None:
-    """Missing estimator fails before any SAMPO import."""
     with pytest.raises(RuntimeError) as ctx:
         ga.build_work_graph([mk("A")], None)  # type: ignore[arg-type]
-    assert str(ctx.value) == E_RESOURCE_MODEL_MISSING
+    assert str(ctx.value) == E_INTERNAL
     with pytest.raises(RuntimeError) as ctx2:
         ga.build_work_graph([mk("A")], object())  # type: ignore[arg-type]
-    assert str(ctx2.value) == E_RESOURCE_MODEL_MISSING
+    assert str(ctx2.value) == E_INTERNAL
 
 
 def test_build_propagates_validation_before_sampo() -> None:
-    """Row validation errors surface before SAMPO graph construction."""
     with pytest.raises(ValueError) as ctx:
         ga.build_work_graph([mk("A"), mk("A")], FakeEstimator())  # type: ignore[arg-type]
     assert code(ctx.value) == E_DUPLICATE_ID

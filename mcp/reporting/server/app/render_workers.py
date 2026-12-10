@@ -48,9 +48,12 @@ async def stop_process(process):
         await process.wait()
         return
     try:
-        await asyncio.wait_for(process.wait(), timeout=5)
+        await asyncio.wait_for(process.wait(), timeout=2)
     except TimeoutError:
-        process.kill()
+        try:
+            process.kill()
+        except ProcessLookupError:
+            pass
         await process.wait()
 
 
@@ -58,8 +61,17 @@ async def wait_for_process(process, timeout_seconds):
     try:
         return await asyncio.wait_for(process.wait(), timeout=timeout_seconds)
     except BaseException:
-        await asyncio.shield(stop_process(process))
+        await finish_process_cleanup(asyncio.create_task(stop_process(process)))
         raise
+
+
+async def finish_process_cleanup(task):
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            continue
+    return task.result()
 
 
 async def load_worker_result(path):

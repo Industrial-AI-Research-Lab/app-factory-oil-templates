@@ -153,7 +153,7 @@ try {
     Invoke-Docker @(
         "compose", "--project-name", $projectName, "-f", $composeFile,
         "up", "-d", "--build", "--force-recreate", "--remove-orphans", "--wait", "--wait-timeout", "300",
-        "hiddify-proxy", "domain-research-mcp"
+        "hiddify-proxy", "domain-research-mcp", "domain-research-ingress"
     )
 
     $proxyProbeArguments = @(
@@ -215,11 +215,29 @@ import json
 import os
 from fastmcp import Client
 
+QUERY_VARIANTS = ("", " news", " overview", " report", " update", " analysis")
+
+
 async def main():
+    query = os.environ["OIL_MCP_SMOKE_QUERY"]
+    plan = {
+        "catalog_version": "1.0.0",
+        "time_slices": "none",
+        "queries": [
+            {
+                "id": f"q{index:02d}",
+                "text": query + variant,
+                "language": "en",
+                "search_depth": "basic",
+                "subtopic": "smoke",
+            }
+            for index, variant in enumerate(QUERY_VARIANTS, 1)
+        ],
+    }
     async with Client("http://127.0.0.1:8003/mcp") as client:
         result = await client.call_tool(
-            "search_web",
-            {"query": os.environ["OIL_MCP_SMOKE_QUERY"], "max_results": 3},
+            "discover_web_sources",
+            {"query_plan": plan, "max_candidates": 3},
         )
     payload = result.structured_content or {}
     print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
@@ -237,7 +255,7 @@ asyncio.run(main())
     $callExitCode = $LASTEXITCODE
     $callOutput | Write-Output
     if ($callExitCode -ne 0) {
-        throw "Domain Research MCP search_web call failed"
+        throw "Domain Research MCP discover_web_sources call failed"
     }
 
     $logArguments = @(

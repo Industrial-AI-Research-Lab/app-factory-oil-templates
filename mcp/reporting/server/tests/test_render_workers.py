@@ -138,11 +138,11 @@ async def test_render_jobs_have_bounded_concurrency(monkeypatch):
         )
         for _ in range(3)
     ]
-    while len(launched) < 2:
+    while len(launched) < workers.MAX_CONCURRENT_RENDERS:
         await asyncio.sleep(0)
     await asyncio.sleep(0.02)
 
-    assert len(launched) == 2
+    assert len(launched) == workers.MAX_CONCURRENT_RENDERS == 2
     release.set()
     await asyncio.gather(*tasks)
     assert len(launched) == 3

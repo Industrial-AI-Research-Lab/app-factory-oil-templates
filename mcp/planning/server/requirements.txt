@@ -1,0 +1,9 @@
+# Planning MCP direct runtime dependencies.
+# No credentials, tokens, or authenticated URLs are included below.
+mcp[cli]==1.23.3
+numpy<2
+pydantic==2.11.9
+boto3>=1.34
+urllib3>=2.0
+pandas>=2.0
+sampo==0.1.2.0.6

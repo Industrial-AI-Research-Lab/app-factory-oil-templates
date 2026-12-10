@@ -67,6 +67,17 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' INT TERM
 
+# A subscription may carry informational entries (usage, expiry) disguised as
+# nodes; their fake server names change on every fetch and would otherwise
+# restart the core, and with it every open connection, on each refresh.
+unresolvable_servers() {
+  jq -r '[.outbounds[]?.server | strings] | unique[]' "$parsed_config" \
+    | while IFS= read -r server; do
+        timeout 5 getent hosts "$server" >/dev/null 2>&1 || printf '%s\n' "$server"
+      done \
+    | jq -R . | jq -cs .
+}
+
 prepare_candidate() {
   case "$subscription_url" in
     http://*|https://*) ;;
@@ -86,8 +97,15 @@ prepare_candidate() {
 
   "$hiddify_core" parse "$subscription_file" -o "$parsed_config"
 
-  jq -e --arg direct_origins "${HIDDIFY_DIRECT_ORIGINS:-}" '
-    ((.outbounds // []) | sort_by(if .type == "vless" then 1 else 0 end)) as $nodes
+  unresolvable=$(unresolvable_servers)
+  if [ "$unresolvable" != "[]" ]; then
+    echo "Hiddify subscription: skipping $(printf '%s' "$unresolvable" | jq length) entries whose server does not resolve" >&2
+  fi
+
+  jq -e --arg direct_origins "${HIDDIFY_DIRECT_ORIGINS:-}" --argjson unresolvable_servers "$unresolvable" '
+    ((.outbounds // [])
+      | map(select((.server // null) as $server | any($unresolvable_servers[]; . == $server) | not))
+      | sort_by(if .type == "vless" then 1 else 0 end)) as $nodes
     | ($nodes | map(.tag // "")) as $tags
     | ($direct_origins | split(",")
         | map(ascii_downcase | capture("^\\s*https?://(?<host>\\[[^\\]]+\\]|[^/:?#\\s]+)").host)
@@ -107,15 +125,6 @@ prepare_candidate() {
             tag: "mixed-in",
             listen: "0.0.0.0",
             listen_port: 7890
-          },
-          {
-            type: "direct",
-            tag: "domain-research-ingress",
-            listen: "0.0.0.0",
-            listen_port: 8003,
-            network: "tcp",
-            override_address: "domain-research-mcp",
-            override_port: 8003
           }
         ],
         outbounds: ([{
@@ -124,19 +133,13 @@ prepare_candidate() {
           outbounds: $tags,
           url: "https://www.gstatic.com/generate_204",
           interval: "5m",
-          tolerance: 50,
-          interrupt_exist_connections: true
+          tolerance: 50
         }] + $nodes + [
           {type: "direct", tag: "direct"},
           {type: "block", tag: "block"}
         ]),
         route: {
-          rules: ([{
-            inbound: ["domain-research-ingress"],
-            action: "route",
-            outbound: "direct"
-          }]
-          + (if ($direct_domains | length) > 0
+          rules: ((if ($direct_domains | length) > 0
              then [{domain: $direct_domains, action: "route", outbound: "direct"}] else [] end)
           + (if ($direct_ips | length) > 0
              then [{ip_cidr: $direct_ips, action: "route", outbound: "direct"}] else [] end)),

@@ -1,0 +1,139 @@
+{% import "reader/macros.html.j2" as ui with context -%}
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="referrer" content="no-referrer">
+<title>{{ data.title }}</title>
+<style>:root { --accent: {{ style.accent }}; }
+{{ assets.screen_css }}</style></head>
+<body>
+<div class="page" data-explore>
+<header>
+<h1>{{ data.title }}</h1>
+<p class="meta">{{ style.heading }} · результат {{ data.result_id }} · версия {{ data.result_version }}</p>
+<p class="question">{{ p.question }}</p>
+<dl class="facts">
+<dt>Период</dt><dd>{{ p.period.start or "без начала" }} — {{ p.period.end or "без окончания" }}</dd>
+<dt>Режим поиска</dt><dd>{{ labels.topic.get(p.topic, p.topic) }}</dd>
+<dt>Только домены</dt><dd>{{ ui.list_or_missing(p.domains.include) }}</dd>
+{% if p.domains.exclude %}<dt>Исключены домены</dt><dd>{{ p.domains.exclude|join(", ") }}</dd>{% endif %}
+<dt>Публикации</dt><dd>включено {{ p.counts.include }} из {{ p.counts.publications }}{% if p.counts.uncertain %}, не определено {{ p.counts.uncertain }}{% endif %}{% if p.counts.exclude %}, исключено {{ p.counts.exclude }}{% endif %}</dd>
+<dt>События</dt><dd>{{ p.counts.events }}</dd>
+</dl>
+</header>
+
+<section class="summary" aria-label="Главное">
+<div><h2>Главное</h2>
+{% if p.events %}<ol>{% for event in p.events %}<li><a href="#event-{{ event.number }}">{{ event.description }}</a><br>
+<span class="meta">{{ labels.evidence_level[event.evidence_level] }} · дата события: {{ ui.value(event.time) }} · источники {{ ui.cites(event.source_numbers) }}</span></li>{% endfor %}</ol>
+{% else %}<p>В результате нет событий: включённые публикации не подтвердили ни одного события.</p>{% endif %}
+</div>
+<div><h2>Существенные ограничения</h2>
+{{ ui.limitation_list(p.limitations, "Ограничения на уровне результата не указаны.") }}
+{% if p.counts.unresolved_notes %}<p>Нерешённых замечаний рецензента: {{ p.counts.unresolved_notes }}.</p>{% endif %}
+</div>
+</section>
+
+<div class="workspace">
+<details class="filters" open>
+<summary>Фильтры</summary>
+<label class="visually-hidden" for="search">Поиск по событиям и публикациям</label>
+<input id="search" class="search" type="search" placeholder="Поиск по тексту" data-search>
+{{ ui.facet_group("bucket", "Дата публикации", "publication", view.charts.dates) }}
+{{ ui.facet_group("domain", "Домен источника", "publication", view.facets.domain) }}
+{{ ui.facet_group("decision", "Решение по публикации", "publication", view.charts.decisions|selectattr("count")|list) }}
+{{ ui.facet_group("category", "Категория", "all", view.facets.category) }}
+{{ ui.facet_group("level", "Уровень доказательности", "event", view.charts.levels|selectattr("count")|list) }}
+{{ ui.facet_group("company", "Компания", "event", view.facets.company) }}
+{{ ui.facet_group("stage", "Стадия внедрения", "event", view.facets.stage) }}
+<p class="filter-note">Дата, домен и решение относятся к публикациям; уровень доказательности, компании и стадия — к событиям. Событие остаётся видимым, если его подтверждает хотя бы одна подходящая публикация, и наоборот. Категории применяются к каждой записи.</p>
+{% if not view.facets.company and not view.facets.stage %}<p class="filter-note">Компании и стадия внедрения в этом результате не указаны.</p>{% endif %}
+<button type="button" class="reset" data-reset>Сбросить фильтры</button>
+</details>
+
+<main>
+<p class="status" aria-live="polite">Показано событий: <strong data-count="event">{{ p.counts.events }}</strong> из {{ p.counts.events }}; публикаций: <strong data-count="publication">{{ p.counts.publications }}</strong> из {{ p.counts.publications }}. <span data-active-summary>Фильтры не заданы</span></p>
+
+<section aria-labelledby="charts-title"><h2 id="charts-title">Распределения</h2>
+<div class="charts">
+{{ ui.chart("dates", "Публикации по дате публикации", "publication", "bucket", view.charts.dates, "Единица — публикация; выборка — " ~ p.counts.publications ~ " публикаций снимка источников; без даты — " ~ view.missing_dates ~ "; группировка по " ~ ("дням" if view.granularity == "day" else "месяцам") ~ ". Дата публикации не равна дате события. Столбцы пересчитываются по фильтрам; нажатие на столбец фильтрует.") }}
+{{ ui.chart("decisions", "Решения по публикациям", "publication", "decision", view.charts.decisions, "Единица — публикация; выборка — " ~ p.counts.publications ~ " решений отбора; пересчитывается по фильтрам.") }}
+{{ ui.chart("levels", "События по уровню доказательности", "event", "level", view.charts.levels, "Единица — событие; выборка — " ~ p.counts.events ~ " событий результата. Уровень не является оценкой готовности технологии.") }}
+</div>
+</section>
+
+<section aria-labelledby="graph-title"><h2 id="graph-title">Публикация → событие → технология</h2>
+{% if view.graph.nodes %}<div class="graph-wrap">{{ ui.layered_graph(view.graph, "news-graph", "Связи публикаций, событий и технологий", "Узлы и связи взяты из сохранённых ссылок событий на источники. Нажмите узел, чтобы показать связанные записи; повторное нажатие снимает выделение.", true) }}</div>
+<details class="more"><summary>Связи графа текстом</summary><ul>
+{% for event in p.events %}<li>Источники {% for n in event.source_numbers %}[{{ n }}]{% if not loop.last %}, {% endif %}{% endfor %} → событие {{ event.number }} «{{ event.description }}» → технология «{{ event.technology }}»</li>{% endfor %}
+</ul></details>
+{% else %}<p class="missing">Связей нет: в результате нет событий.</p>{% endif %}
+</section>
+
+<section aria-labelledby="events-title"><h2 id="events-title">События</h2>
+{% for event in p.events %}<article class="record" id="event-{{ event.number }}" data-record data-set="event" data-f-level='{{ [event.evidence_level]|tojson }}' data-f-category='{{ event.categories|tojson }}' data-f-company='{{ (event.companies or [])|map(attribute="name")|list|tojson }}' data-f-stage='{{ ([event.adoption.stage] if event.adoption else [])|tojson }}' data-links='{{ view.event_links[event.number]|tojson }}' data-nodes='{{ view.event_nodes[event.number]|tojson }}'>
+<div class="record-head"><h3><span class="num">{{ event.number }}</span>{{ event.description }}</h3><span class="chip">{{ labels.evidence_level[event.evidence_level] }}</span></div>
+<dl class="attrs">
+<dt>Технология</dt><dd>{{ event.technology }}</dd>
+<dt>Задача</dt><dd>{{ event.task }}</dd>
+<dt>Объект</dt><dd>{{ ui.value(event.object) }}</dd>
+<dt>Дата события</dt><dd>{{ ui.value(event.time) }}</dd>
+<dt>Компании</dt><dd>{{ ui.companies(event.companies) }}</dd>
+<dt>Стадия внедрения</dt><dd>{{ ui.adoption(event.adoption) }}</dd>
+<dt>Категории</dt><dd>{{ ui.list_or_missing(event.categories) }}</dd>
+</dl>
+{% for item in event.evidence %}<figure class="quote"><blockquote>{{ item.preview }}{% if item.truncated %} …{% endif %}</blockquote>
+<figcaption>{{ ui.cite(item.source_number) }} {{ ui.source_title(item.source_number) }}</figcaption>
+{% if item.truncated %}<details class="more"><summary>Показать цитату полностью</summary><blockquote>{{ item.quote }}</blockquote></details>{% endif %}
+</figure>{% endfor %}
+{{ ui.attributed_quotes(event) }}
+{% if event.limitations %}<p><strong>Ограничения:</strong> {{ event.limitations|join("; ") }}</p>{% endif %}
+<details class="more"><summary>Основание объединения</summary><p>{{ event.merge_reason }}</p></details>
+</article>{% endfor %}
+<p class="empty" data-empty="event"{% if p.events %} hidden{% endif %}>{% if p.events %}Нет событий, подходящих под фильтры.{% else %}Событий нет.{% endif %}</p>
+</section>
+
+<section aria-labelledby="sources-title"><h2 id="sources-title">Публикации</h2>
+{% for source in p.sources %}<article class="record" id="source-{{ source.number }}" data-record data-set="publication" data-f-bucket='{{ [view.buckets[source.number]]|tojson }}' data-f-domain='{{ [source.domain or "none"]|tojson }}' data-f-decision='{{ [source.decision]|tojson }}' data-f-category='{{ source.categories|tojson }}' data-links='{{ view.source_links[source.number]|tojson }}' data-nodes='{{ view.source_nodes[source.number]|tojson }}'>
+<div class="record-head"><h3><span class="num">[{{ source.number }}]</span>{% if source.url %}<a href="{{ source.url }}" rel="noopener noreferrer" target="_blank">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}</h3><span class="chip">{{ labels.decision[source.decision] }}</span></div>
+<p>{{ source.reason }}</p>
+<dl class="attrs">
+<dt>Домен</dt><dd>{{ source.domain or "ссылка недоступна" }}</dd>
+<dt>Дата публикации</dt><dd>{{ ui.value(source.published_date) }}{% if source.date_basis %} ({{ labels.date_basis[source.date_basis] }}){% endif %}</dd>
+{% if source.date_limitation %}<dt>Надёжность даты</dt><dd>{{ source.date_limitation }}</dd>{% endif %}
+<dt>События</dt><dd>{% for number in source.event_numbers %}<a href="#event-{{ number }}">{{ number }}</a>{% if not loop.last %}, {% endif %}{% else %}<span class="missing">не связана с событиями</span>{% endfor %}</dd>
+<dt>Категории</dt><dd>{{ ui.list_or_missing(source.categories) }}</dd>
+</dl>
+{% if source.evidence or source.limitations %}<details class="more"><summary>Основание решения и ограничения</summary>
+{% for item in source.evidence %}<figure class="quote"><blockquote>{{ item.quote }}</blockquote></figure>{% endfor %}
+{{ ui.limitation_list(source.limitations, "Ограничений не указано.") }}
+</details>{% endif %}
+{% if source.url %}<span class="url">{{ source.url }}</span>{% endif %}
+</article>{% endfor %}
+<p class="empty" data-empty="publication"{% if p.sources %} hidden{% endif %}>{% if p.sources %}Нет публикаций, подходящих под фильтры.{% else %}Публикаций нет.{% endif %}</p>
+</section>
+</main>
+</div>
+
+<section class="appendix" aria-label="Приложения">
+<details><summary>Рецензия · циклов коррекции: {{ p.review.correction_cycle }}</summary>
+{% for note in p.review.notes %}<article class="record"><div class="record-head"><h3>{{ note.id }}</h3><span class="chip">{{ labels.resolution[note.resolution] }}</span></div>
+<p><strong>Замечание:</strong> {{ note.issue }}</p><p><strong>Действие:</strong> {{ note.action }}</p><p><strong>Итог:</strong> {{ note.resolution_reason }}</p>
+<p class="meta">События: {% for item in note.events %}{% if item.number %}<a href="#event-{{ item.number }}">{{ item.number }}</a>{% else %}{{ item.event_id }} (объединено или удалено){% endif %}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %} · источники {{ ui.cites(note.source_numbers) }}</p></article>
+{% else %}<p class="missing">Замечаний рецензента нет.</p>{% endfor %}
+{% if p.review.date_assessments %}<h3>Проверка дат</h3><ul class="limits">{% for item in p.review.date_assessments %}<li>{{ ui.cite(item.source_number) }} {{ labels.assessment[item.assessment] }}: {{ item.reason }}</li>{% endfor %}</ul>{% endif %}
+</details>
+<details><summary>Методика</summary>
+<dl class="attrs"><dt>Запрос</dt><dd>{{ p.question }}</dd><dt>Форматы</dt><dd>{{ p.formats|join(", ") }}</dd><dt>Исключены домены</dt><dd>{{ ui.list_or_missing(p.domains.exclude) }}</dd></dl>
+<ul class="limits">{% for key, label in labels.evidence_level.items() %}<li><strong>{{ label }}</strong> — {{ labels.evidence_level_help[key] }}.</li>{% endfor %}</ul>
+<p>Уровень доказательности описывает характер подтверждения в источнике и не является оценкой готовности технологии. Цитаты — дословные фрагменты сохранённого источника; полный текст доступен по ссылке на первоисточник.</p>
+</details>
+<details><summary>Техническое происхождение</summary>
+<dl class="attrs"><dt>Проект / запуск</dt><dd class="mono">{{ data.project_id }} / {{ data.run_id }}</dd><dt>Снимок источников</dt><dd class="mono">{{ p.provenance.source_bundle_sha256 }}</dd><dt>Схема результата</dt><dd>{{ p.provenance.schema_version }}</dd></dl>
+<div class="table-wrap"><table><thead><tr><th>№</th><th>Идентификатор источника</th></tr></thead><tbody>{% for source in p.sources %}<tr><td>[{{ source.number }}]</td><td class="mono">{{ source.source_id }}</td></tr>{% endfor %}</tbody></table></div>
+</details>
+</section>
+</div>
+<script>{{ assets.explore_js }}</script>
+</body></html>

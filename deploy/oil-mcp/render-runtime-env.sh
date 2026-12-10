@@ -59,12 +59,14 @@ validate_optional_limit() {
   fi
 }
 
+needs_docling=false
 needs_domain=false
 needs_reporting=false
 needs_falkordb=false
 needs_proxy=false
 case "$deployment_target" in
   all)
+    needs_docling=true
     needs_domain=true
     needs_reporting=true
     needs_falkordb=true
@@ -74,6 +76,7 @@ case "$deployment_target" in
     needs_domain=true
     needs_proxy=true
     ;;
+  docling) needs_docling=true ;;
   reporting) needs_reporting=true ;;
   falkordb) needs_falkordb=true ;;
 esac
@@ -101,6 +104,11 @@ if [ "$needs_domain" = true ]; then
   validate_optional_limit OIL_MCP_MAX_DOWNLOAD_BYTES
   validate_optional_limit OIL_MCP_MAX_QUERY_ROWS
   validate_optional_limit OIL_MCP_SQLITE_OPERATION_BUDGET
+  validate_optional_limit OIL_MCP_REQUEST_TIMEOUT_SECONDS
+fi
+
+if [ "$needs_docling" = true ]; then
+  require_scalar OIL_MCP_OBJECT_STORAGE_ALLOWED_ORIGINS
 fi
 
 if [ "$needs_reporting" = true ]; then
@@ -134,12 +142,14 @@ fi
 mkdir -p "$runtime_env_dir"
 chmod 700 "$runtime_env_dir"
 umask 077
+docling_env="$runtime_env_dir/docling.env"
 domain_env="$runtime_env_dir/domain-research.env"
 reporting_env="$runtime_env_dir/reporting.env"
 falkordb_env="$runtime_env_dir/falkordb.env"
 proxy_env="$runtime_env_dir/hiddify-proxy.env"
 hiddify_runtime_dir="$runtime_env_dir/hiddify"
 hiddify_subscription_file="$hiddify_runtime_dir/subscription-url"
+: > "$docling_env"
 : > "$domain_env"
 : > "$reporting_env"
 : > "$falkordb_env"
@@ -151,6 +161,13 @@ if [ "$needs_proxy" = true ]; then
   printf '%s\n' "$HIDDIFY_SUBSCRIPTION_URL" > "$hiddify_subscription_file"
   chmod 600 "$hiddify_subscription_file"
   printf 'HIDDIFY_DIRECT_ORIGINS=%s\n' "$OIL_MCP_OBJECT_STORAGE_ALLOWED_ORIGINS" > "$proxy_env"
+fi
+
+if [ "$needs_docling" = true ]; then
+  {
+    printf 'UPLOAD_ALLOWED_ORIGINS=%s\n' "$OIL_MCP_OBJECT_STORAGE_ALLOWED_ORIGINS"
+    printf 'ALLOW_INSECURE_OBJECT_STORAGE=true\n'
+  } >> "$docling_env"
 fi
 
 if [ "$needs_domain" = true ]; then
@@ -167,6 +184,9 @@ if [ "$needs_domain" = true ]; then
     fi
     if [ -n "${OIL_MCP_SQLITE_OPERATION_BUDGET:-}" ]; then
       printf 'SQLITE_OPERATION_BUDGET=%s\n' "$OIL_MCP_SQLITE_OPERATION_BUDGET"
+    fi
+    if [ -n "${OIL_MCP_REQUEST_TIMEOUT_SECONDS:-}" ]; then
+      printf 'REQUEST_TIMEOUT_SECONDS=%s\n' "$OIL_MCP_REQUEST_TIMEOUT_SECONDS"
     fi
   } >> "$domain_env"
 fi

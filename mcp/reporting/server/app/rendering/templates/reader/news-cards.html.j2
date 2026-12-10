@@ -1,0 +1,59 @@
+{% macro count(value) -%}{{ "—" if value is none else value }}{%- endmacro %}
+
+{% macro group_name(group) -%}
+{%- if group is none -%}—
+{%- elif group.known -%}{{ group.label }} <span class="mono">{{ group.id }}</span>
+{%- else -%}<span class="outside" title="{{ group.id }}">вне каталога</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro funnel_table(funnel) -%}
+<div class="table-wrap"><table class="funnel-table"><caption>Воронка отбора по раундам discovery</caption><thead><tr><th scope="col">Этап</th>{% for stage in funnel.stages %}<th scope="col">{{ stage }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in funnel.rows %}<tr{% if loop.last %} class="total"{% endif %}><th scope="row">{{ row.label }}</th>{% for value in row.counts %}<td>{{ count(value) }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{%- endmacro %}
+
+{% macro coverage(p, b) -%}
+<section class="coverage" aria-labelledby="coverage-title"><h2 id="coverage-title">Обзор охвата</h2>
+<dl class="tiles">
+<div><dt>Запросов в плане</dt><dd>{{ p.discovery.query_count }}</dd></div>
+<div><dt>Сохранено</dt><dd>{{ p.discovery.saved }}</dd></div>
+<div><dt>Карточек публикаций</dt><dd>{{ b.card_count }}</dd></div>
+<div><dt>Включено</dt><dd>{{ p.discovery.included }}</dd></div>
+<div><dt>Событий</dt><dd>{{ p.discovery.events }}</dd></div>
+</dl>
+{{ funnel_table(b.funnel) }}
+<p class="caption">Выдача — строки ответов поиска; в окне — строки после отбрасывания дат вне периода; уникальные — адреса после объединения запросов; кап — кандидаты, переданные на отбор; отобрано screener — кандидаты, оставленные моделью{% if b.funnel.screened_rejected is not none %} (отклонено: {{ b.funnel.screened_rejected }}){% endif %}; сохранено — страницы в snapshot. «—» — значение не записано для этого раунда.</p>
+<div class="table-wrap"><table><caption>Запросы плана</caption><thead><tr><th>№</th><th>Запрос</th><th>Язык</th><th>Подтема</th><th>Группа сайтов</th><th>Найдено</th><th>Сохранено</th><th>Включено</th></tr></thead><tbody>
+{% for row in b.queries %}<tr{% if row.failed %} class="failed"{% endif %}><td>{{ row.id }}</td><td>{{ row.text }}{% if row.failed %} <span class="chip">отказ провайдера</span>{% endif %}</td><td>{{ row.language }}</td><td>{{ row.subtopic }}</td><td>{{ group_name(row.group) }}</td><td>{{ row.rows }}</td><td>{{ row.saved }}</td><td>{{ row.included }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if b.groups %}<div class="table-wrap"><table class="groups-table"><caption>Группы сайтов</caption><thead><tr><th>Группа</th><th>Сохранено</th><th>Включено</th></tr></thead><tbody>
+{% for row in b.groups %}<tr><td>{{ group_name(row.group) }}</td><td>{{ row.saved }}</td><td>{{ row.included }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% if b.failures %}<div class="table-wrap"><table class="failures-table"><caption>Не удалось извлечь: {{ b.failures|length }}</caption><thead><tr><th>Адрес</th><th>Причина</th><th>Подробности</th></tr></thead><tbody>
+{% for item in b.failures %}<tr><td class="url">{{ item.url }}</td><td>{{ item.label }}</td><td>{{ item.detail or "—" }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+</section>
+{%- endmacro %}
+
+{% macro relevance(card) -%}
+<span class="chip relevance relevance-{{ card.relevance }}">{{ labels.relevance.get(card.relevance, card.relevance) }}</span>
+{%- endmacro %}
+
+{% macro card(card) -%}
+<p class="card-summary">{{ card.summary }}</p>
+{% if card.keywords %}<ul class="keywords" aria-label="Ключевые слова">{% for word in card.keywords %}<li>{{ word }}</li>{% endfor %}</ul>{% endif %}
+{% if card.companies or card.other_entities %}<p class="entities">{% for name in card.companies %}<strong>{{ name }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}{% if card.companies and card.other_entities %} · {% endif %}{{ card.other_entities|join(", ") }}</p>{% endif %}
+{% if card.limitations %}<p class="card-limits">Ограничения карточки: {{ card.limitations|join("; ") }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro signed(item) -%}
+{%- if item.signed %} <span class="signed" title="Цитата подписана при сохранении источника">подтверждено</span>{% endif -%}
+{%- endmacro %}
+
+{% macro timeline(view) -%}
+<figure class="chart timeline" data-chart="timeline" data-set="event" data-facet="month">
+<ol class="bars months">{% for item in view.timeline %}<li class="month"><button type="button" class="bar" data-bar="{{ item.month }}" aria-pressed="false"><span class="bar-label">{{ item.month }}</span><span class="bar-count" data-bar-count>{{ item.events|length }}</span></button><span class="dots">{% for event in item.events %}<a class="dot level-{{ event.level }}" href="#event-{{ event.number }}" title="Событие {{ event.number }}">{{ event.number }}</a>{% endfor %}</span></li>{% endfor %}
+{% if view.undated_events %}<li class="month"><button type="button" class="bar" data-bar="none" aria-pressed="false"><span class="bar-label">дата не установлена</span><span class="bar-count" data-bar-count>{{ view.undated_events|length }}</span></button><span class="dots">{% for number in view.undated_events %}<a class="dot" href="#event-{{ number }}" title="Событие {{ number }}">{{ number }}</a>{% endfor %}</span></li>{% endif %}</ol>
+<figcaption class="caption">Месяц берётся из даты события в формате ГГГГ-ММ; свободный текст попадает в строку «дата не установлена». Кнопка месяца фильтрует события, номер открывает событие. Цвет номера — уровень доказательности.</figcaption>
+</figure>
+{%- endmacro %}

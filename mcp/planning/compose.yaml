@@ -1,24 +1,48 @@
 services:
   planning:
-    build: .
+    image: planning-mcp:1.1.0
+    build:
+      context: ..
+      dockerfile: planning/server/Dockerfile
     ports:
-      - "127.0.0.1:18082:${PORT:-8080}"
+      - "127.0.0.1:${PLANNING_PUBLISHED_PORT:-18086}:${PORT:-8080}"
     environment:
       PORT: "${PORT:-8080}"
       PLANNING_CSV_ALLOWED_HOSTS: "${PLANNING_CSV_ALLOWED_HOSTS:-}"
       PLANNING_CSV_ALLOWED_S3_BUCKETS: "${PLANNING_CSV_ALLOWED_S3_BUCKETS:-}"
-      # Model DB is trusted admin-controlled/read-only; empty values fail closed.
-      RM_ADAPTER_CONN_STR: "${RM_ADAPTER_CONN_STR:-}"
+      # Crew catalog file path INSIDE the container (selected by deployment, never by a tool argument), required:
+      # without it every schedule fails E_NORM_CATALOG_INVALID. The operator mounts the file (e.g. compose.override.yaml).
+      PLANNING_NORMATIVE_CATALOG: "${PLANNING_NORMATIVE_CATALOG:-}"
+      # Empty = default: 2 concurrent calculations (max 16), 300 s deadline (max 3600), 5 s admission wait (max 60).
+      PLANNING_MAX_CONCURRENT: "${PLANNING_MAX_CONCURRENT:-}"
+      PLANNING_DEADLINE_SECONDS: "${PLANNING_DEADLINE_SECONDS:-}"
+      PLANNING_ADMISSION_TIMEOUT_SECONDS: "${PLANNING_ADMISSION_TIMEOUT_SECONDS:-}"
+      # Result store: schedule files go to s3://<bucket>/<prefix>/<id>/schedule.json using the
+      # AWS_* credentials below (they need write access to this bucket). Empty bucket = inline only.
+      PLANNING_RESULT_BUCKET: "${PLANNING_RESULT_BUCKET:-}"
+      PLANNING_RESULT_PREFIX: "${PLANNING_RESULT_PREFIX:-}"
+      PLANNING_RESULT_MAX_BYTES: "${PLANNING_RESULT_MAX_BYTES:-}"
       # S3 credentials/endpoint for boto3 (see csv compose note: only listed
       # variables reach the container).
       AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}"
       AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}"
       AWS_ENDPOINT_URL: "${AWS_ENDPOINT_URL:-}"
       AWS_DEFAULT_REGION: "${AWS_DEFAULT_REGION:-}"
+      MCP_STATELESS_HTTP: "${MCP_STATELESS_HTTP:-}"
+      # Loopback-only DNS rebinding protection by default; comma-separated
+      # overrides for deployments behind a known host/origin (never baked
+      # into the image). Empty values keep the loopback defaults.
+      MCP_ALLOWED_HOSTS: "${MCP_ALLOWED_HOSTS:-}"
+      MCP_ALLOWED_ORIGINS: "${MCP_ALLOWED_ORIGINS:-}"
+      # Published port above; host clients send it as Host, which the loopback default accepts.
+      MCP_PUBLISHED_PORT: "${PLANNING_PUBLISHED_PORT:-18086}"
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,noexec,nosuid,nodev
     init: true
     pids_limit: 256
     mem_limit: 2g

@@ -6,6 +6,7 @@ from zipfile import ZipFile, ZipInfo
 
 from .content import MISSING, display, headers, metadata, rows, text_report
 from .csv_format import write_csv
+from .xml_format import write_xml
 
 OOXML_EPOCH = datetime(1980, 1, 1)
 OOXML_EPOCH_TEXT = "1980-01-01T00:00:00Z"
@@ -181,3 +182,5 @@ def write_format(fmt, path, data, style, family, html, original, reader=False):
         write_docx(path, data, style, family)
     elif fmt == "xlsx":
         write_xlsx(path, data, style, family, reader)
+    elif fmt == "xml":
+        write_xml(path, data, style, family)

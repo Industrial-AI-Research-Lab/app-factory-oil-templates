@@ -1,0 +1,120 @@
+{% import "reader/macros.html.j2" as ui with context -%}
+{% macro ref(number) -%}<a class="cite" href="#ref-{{ number }}">[{{ number }}]</a>{%- endmacro %}
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="referrer" content="no-referrer">
+<title>{{ data.title }}</title>
+<style>:root { --accent: {{ style.accent }}; }
+{{ assets.screen_css }}</style></head>
+<body>
+<div class="page" data-explore>
+<header>
+<h1>{{ data.title }}</h1>
+<p class="meta">{{ style.heading }} · результат {{ data.result_id }} · версия {{ data.result_version }}</p>
+<p class="question">{{ p.question }}</p>
+<dl class="facts">
+<dt>Коллекция</dt><dd class="mono" title="{{ p.collection_sha256 }}">{{ p.collection_sha256|short_sha }}</dd>
+<dt>Онтология</dt><dd>{% if p.ontology %}версия {{ p.ontology.version }}{% else %}<span class="missing">не передана в отчёт</span>{% endif %}</dd>
+<dt>Ответы</dt><dd>{{ p.counts.answers }}</dd>
+<dt>Запросы</dt><dd>{{ p.counts.queries }}, строк {{ p.counts.rows }}</dd>
+<dt>Фрагменты-источники</dt><dd>{{ p.counts.refs }}</dd>
+</dl>
+</header>
+
+<section class="summary" aria-label="Главное">
+<div><h2>Главное</h2>
+{% if p.answers %}<ol>{% for answer in p.answers %}<li><a href="#answer-{{ answer.number }}">{{ answer.question }}</a></li>{% endfor %}</ol>
+{% else %}<p>Сохранённых ответов аналитика в отчёте нет; ниже приведены результаты запросов к коллекции.</p>{% endif %}
+</div>
+<div><h2>Существенные ограничения</h2>
+{{ ui.limitation_list(p.limitations, "Ограничения не указаны.") }}
+</div>
+</section>
+
+<div class="workspace">
+<details class="filters" open>
+<summary>Фильтры</summary>
+<label class="visually-hidden" for="search">Поиск по ответам, строкам и связям</label>
+<input id="search" class="search" type="search" placeholder="Поиск по тексту" data-search>
+{{ ui.facet_group("doc", "Документ-источник", "all", view.documents) }}
+{{ ui.facet_group("rtype", "Тип связи", "relation", view.relation_types) }}
+<p class="filter-note">Документ применяется к ответам, строкам запросов и связям графа. Нажатие на узел графа оставляет только связи этого узла.</p>
+<button type="button" class="reset" data-reset>Сбросить фильтры</button>
+</details>
+
+<main>
+<p class="status" aria-live="polite">Показано ответов: <strong data-count="answer">{{ p.counts.answers }}</strong> из {{ p.counts.answers }}; строк: <strong data-count="row">{{ p.counts.rows }}</strong> из {{ p.counts.rows }}; связей: <strong data-count="relation">{{ p.counts.edges }}</strong> из {{ p.counts.edges }}. <span data-active-summary>Фильтры не заданы</span></p>
+
+<section aria-labelledby="answers-title"><h2 id="answers-title">Ответы и доказательства</h2>
+{% for answer in p.answers %}<article class="record" id="answer-{{ answer.number }}" data-record data-set="answer" data-f-doc='{{ view.answer_documents[answer.number]|tojson }}'>
+<h3><span class="num">{{ answer.number }}</span>{{ answer.question }}</h3>
+<p class="question">{{ answer.answer }}</p>
+<p class="meta">Ссылки ответа: {% for number in answer.ref_numbers %}{{ ref(number) }} {% else %}нет{% endfor %}{% if answer.query_number %} · <a href="#query-{{ answer.query_number }}">запрос {{ answer.query_number }}</a>{% endif %}</p>
+{% if answer.query_number %}<details class="more"><summary>Строки запроса {{ answer.query_number }}, на которые ссылается ответ ({{ answer.evidence|length }})</summary>
+{% for row in answer.evidence %}<div class="quote"><p class="meta">Строка {{ row.row_number }} · {{ ref(row.ref_number) }}</p>{{ ui.record_values(row["values"]) }}</div>
+{% else %}<p class="missing">В запросе нет строк с этими ссылками.</p>{% endfor %}
+</details>
+{% else %}<p class="meta">Строки с этими ссылками: {% for row in answer.evidence %}<a href="#row-{{ row.query_number }}-{{ row.row_number }}">запрос {{ row.query_number }}, строка {{ row.row_number }}</a>{% if not loop.last %}; {% endif %}{% else %}нет{% endfor %}. Ответ не связан с конкретным запросом.</p>{% endif %}
+</article>{% endfor %}
+<p class="empty" data-empty="answer"{% if p.answers %} hidden{% endif %}>{% if p.answers %}Нет ответов, подходящих под фильтры.{% else %}Ответов нет.{% endif %}</p>
+</section>
+
+<section aria-labelledby="charts-title"><h2 id="charts-title">Распределения</h2>
+<div class="charts">
+{{ ui.chart("documents", "Строки запросов по документам", "row", "doc", view.charts.documents, "Единица — строка результата запроса; выборка — " ~ p.counts.rows ~ " строк " ~ p.counts.queries ~ " запросов; строки без ссылки на фрагмент показаны отдельно. Пересчитывается по фильтрам.") }}
+{% if p.fact_graph %}{{ ui.chart("relations", "Связи графа по типам", "relation", "rtype", view.charts.relations, "Единица — связь; выборка — " ~ p.counts.edges ~ " связей результата запроса к таблице связей" ~ (", ограниченного лимитом строк" if p.fact_graph.truncated else "") ~ ". Пересчитывается по фильтрам.") }}{% endif %}
+</div>
+</section>
+
+<section aria-labelledby="schema-title"><h2 id="schema-title">Схема онтологии: типы, а не факты</h2>
+{% if p.ontology %}<p>Схема описывает допустимые типы сущностей, связей и наблюдений. Конкретные извлечённые записи показаны в графе фактов ниже.</p>
+{% if view.ontology_diagram %}<div class="graph-wrap">{{ ui.schema_diagram(view.ontology_diagram) }}</div>{% endif %}
+<div class="charts">
+<div><h3>Типы сущностей</h3><ul class="limits">{% for item in p.ontology.entity_types %}<li><strong title="{{ item.id }}">{{ item.label }}</strong>{% for prop in item.properties %}<br><span class="meta">{{ prop.label }} — {{ labels.value_type.get(prop.value_type, prop.value_type) }}{% if prop.required %}, обязательно{% endif %}</span>{% endfor %}</li>{% endfor %}</ul></div>
+<div><h3>Типы связей</h3><ul class="limits">{% for item in p.ontology.relation_types %}<li><strong>{{ item.label }}</strong>: {{ p.ontology.labels.get(item.source_type, item.source_type) }} → {{ p.ontology.labels.get(item.target_type, item.target_type) }}</li>{% else %}<li class="missing">Нет.</li>{% endfor %}</ul>
+<h3>Типы наблюдений</h3><ul class="limits">{% for item in p.ontology.observation_types %}<li><strong>{{ item.label }}</strong> (объект: {{ p.ontology.labels.get(item.subject_type, item.subject_type) }}){% if item.unit_required %}, с единицей{% endif %}{% if item.conditions %}; условия: {% for c in item.conditions %}{{ c.label }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</li>{% else %}<li class="missing">Нет.</li>{% endfor %}</ul></div>
+</div>
+<details class="more"><summary>Покрытие вопросов схемой</summary><ul class="limits">{% for item in p.ontology.coverage %}<li>{{ item.question_id }} — {% for element in item.schema_element_ids %}{{ p.ontology.labels.get(element, element) }}{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endfor %}</ul></details>
+{% else %}<p class="missing">Схема онтологии не передана в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="facts-title"><h2 id="facts-title">Граф извлечённых фактов</h2>
+{% if p.fact_graph and not p.fact_graph.edges %}<p class="missing">Запрос связей не вернул ни одной связи.</p>
+{% elif p.fact_graph %}<div class="graph-wrap">{{ ui.layered_graph(view.fact_graph, "fact-graph", "Граф извлечённых фактов", "Узлы — записи коллекции, сгруппированные по типам онтологии; связи — сохранённые отношения. Нажмите узел, чтобы оставить только его связи.", true) }}</div>
+<div class="table-wrap"><table><thead><tr><th>Связь</th><th>От</th><th>К</th><th>Источник</th></tr></thead><tbody>
+{% for edge in p.fact_graph.edges %}<tr id="relation-{{ loop.index }}" data-record data-set="relation" data-f-rtype='{{ [edge.label]|tojson }}' data-f-doc='{{ view.edge_documents[edge.id]|tojson }}' data-nodes='{{ [edge.source, edge.target]|tojson }}'><td>{{ edge.label }}</td><td>{{ edge.source_label }}</td><td>{{ edge.target_label }}</td><td>{{ ref(edge.ref_number) }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="empty" data-empty="relation" hidden>Нет связей, подходящих под фильтры.</p>
+{% else %}<p class="missing">Граф извлечённых фактов не передан в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="queries-title"><h2 id="queries-title">Результаты запросов</h2>
+{% for query in p.queries %}<details class="record" id="query-{{ query.number }}" open><summary><strong>Запрос {{ query.number }}</strong> · строк {{ query.rows|length }}{% if query.truncated %} · ограничен лимитом строк{% endif %}</summary>
+<details class="more"><summary>SQL-запрос</summary><pre>{{ query.sql }}</pre>{% if query.parameters %}<p class="meta">Параметры: {{ query.parameters|tojson }}</p>{% endif %}</details>
+{% for row in query.rows %}<div class="quote" id="row-{{ query.number }}-{{ row.number }}" data-record data-set="row" data-f-doc='{{ view.row_documents[query.number ~ "-" ~ row.number]|tojson }}'><p class="meta">Строка {{ row.number }} · {% if row.ref_number %}{{ ref(row.ref_number) }}{% else %}<span class="missing">без ссылки на фрагмент</span>{% endif %}</p>{{ ui.record_values(row["values"]) }}</div>
+{% else %}<p class="missing">Запрос не вернул строк.</p>{% endfor %}
+</details>{% endfor %}
+<p class="empty" data-empty="row" hidden>Нет строк, подходящих под фильтры.</p>
+</section>
+</main>
+</div>
+
+<section class="appendix" aria-label="Приложения">
+<details><summary>Фрагменты-источники</summary>
+<div class="table-wrap"><table><thead><tr><th>№</th><th>Документ</th><th>Фрагмент</th></tr></thead><tbody>
+{% for item in p.refs %}<tr id="ref-{{ item.number }}"><td>[{{ item.number }}]</td><td title="{{ item.source_id }}">{{ view.document_labels[item.source_id] }}</td><td class="mono">{{ item.fragment_id }}</td></tr>{% else %}<tr><td colspan="3" class="missing">Ссылок нет.</td></tr>{% endfor %}
+</tbody></table></div>
+</details>
+<details><summary>Техническое происхождение</summary>
+<dl class="attrs"><dt>Проект / запуск</dt><dd class="mono">{{ data.project_id }} / {{ data.run_id }}</dd>
+<dt>Коллекция</dt><dd class="mono">{{ p.collection_sha256 }}</dd>
+{% if p.ontology %}<dt>Онтология</dt><dd class="mono">{{ p.ontology.ontology_id }} · {{ p.ontology.sha256 }}</dd>{% endif %}
+{% for query in p.queries %}<dt>Запрос {{ query.number }}</dt><dd class="mono">{{ query.sha256 }}</dd>{% endfor %}
+{% if p.fact_graph %}<dt>Граф фактов</dt><dd class="mono">{{ p.fact_graph.sha256 }}</dd>{% endif %}</dl>
+</details>
+</section>
+</div>
+<script>{{ assets.explore_js }}</script>
+</body></html>

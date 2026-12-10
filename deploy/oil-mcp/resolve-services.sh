@@ -8,13 +8,13 @@ fi
 
 case "$1" in
   all)
-    echo "docling-mcp docling-adapter-mcp domain-research-mcp reporting-mcp falkordb-mcp"
+    echo "docling-mcp docling-adapter-mcp hiddify-proxy domain-research-mcp domain-research-ingress reporting-mcp falkordb-mcp"
     ;;
   docling)
     echo "docling-mcp docling-adapter-mcp"
     ;;
   domain-research)
-    echo "domain-research-mcp"
+    echo "hiddify-proxy domain-research-mcp domain-research-ingress"
     ;;
   reporting)
     echo "reporting-mcp"

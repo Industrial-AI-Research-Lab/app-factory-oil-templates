@@ -1,22 +1,23 @@
 import json
+import os
 from pathlib import Path
 
+import fastmcp
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
+from app.config import MAX_SOURCE_ARTIFACTS
+from app.models import RenderReportRequest
 from app.server import mcp
 
 
-def test_production_image_disables_fastmcp_update_checks():
-    dockerfile = (
-        Path(__file__).resolve().parents[4]
-        / "deploy"
-        / "oil-mcp"
-        / "reporting.Dockerfile"
-    ).read_text()
-
-    assert "FASTMCP_CHECK_FOR_UPDATES=off" in dockerfile
+@pytest.mark.skipif(
+    os.environ.get("FASTMCP_CHECK_FOR_UPDATES") is None,
+    reason="observable only inside the reporting image, whose runtime stage sets it",
+)
+def test_image_runtime_turns_fastmcp_update_checks_off():
+    assert fastmcp.settings.check_for_updates == "off"
 
 
 def test_tool_timeout_reserves_time_after_all_upload_deadlines():
@@ -33,12 +34,17 @@ def test_tool_timeout_reserves_time_after_all_upload_deadlines():
 
 
 @pytest.mark.asyncio
-async def test_mcp_lists_only_render_report():
+async def test_mcp_lists_reporting_tools_and_preserves_render_report_contract():
     async with Client(mcp) as client:
         tools = await client.list_tools()
 
-    assert [tool.name for tool in tools] == ["render_report"]
-    schema = tools[0].inputSchema
+    by_name = {tool.name: tool for tool in tools}
+    assert len(tools) == len(by_name) == 4
+    assert set(by_name) == {
+        "render_report", "render_templated_report",
+        "prepare_report_template", "build_report_template",
+    }
+    schema = by_name["render_report"].inputSchema
     assert set(schema["required"]) == {
         "report_data",
         "template_id",
@@ -52,11 +58,11 @@ async def test_mcp_lists_only_render_report():
 @pytest.mark.asyncio
 async def test_mcp_discovery_describes_nested_request_and_response_contract():
     async with Client(mcp) as client:
-        tool = (await client.list_tools())[0]
+        tool = next(item for item in await client.list_tools() if item.name == "render_report")
 
     outputs = tool.inputSchema["properties"]["outputs"]
     assert outputs["minItems"] == 1
-    assert outputs["maxItems"] == 7
+    assert outputs["maxItems"] == 8
     assert set(outputs["items"]["required"]) == {
         "format",
         "filename",
@@ -71,6 +77,7 @@ async def test_mcp_discovery_describes_nested_request_and_response_contract():
         "pdf",
         "docx",
         "xlsx",
+        "xml",
     ]
     assert outputs["items"]["properties"]["filename"]["pattern"]
     assert outputs["items"]["properties"]["upload_url"]["pattern"] == "^https?://"
@@ -91,6 +98,19 @@ async def test_mcp_discovery_describes_nested_request_and_response_contract():
         "size_bytes",
         "sha256",
     }
+
+
+@pytest.mark.asyncio
+async def test_mcp_discovery_advertises_the_source_artifact_cap_the_model_enforces():
+    async with Client(mcp) as client:
+        tool = next(item for item in await client.list_tools() if item.name == "render_report")
+
+    advertised = tool.inputSchema["properties"]["source_artifacts"]["anyOf"][0]
+    enforced = RenderReportRequest.model_json_schema()["properties"][
+        "source_artifacts"
+    ]["anyOf"][0]
+    assert (advertised["minItems"], advertised["maxItems"]) == (1, MAX_SOURCE_ARTIFACTS)
+    assert (enforced["minItems"], enforced["maxItems"]) == (1, MAX_SOURCE_ARTIFACTS)
 
 
 @pytest.mark.asyncio

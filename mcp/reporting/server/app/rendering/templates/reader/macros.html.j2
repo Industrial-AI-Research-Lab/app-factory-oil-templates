@@ -1,0 +1,95 @@
+{% macro value(item) -%}
+{%- if item is none or item == "" -%}<span class="missing">{{ missing }}</span>
+{%- elif item is sameas true -%}да{%- elif item is sameas false -%}нет
+{%- else -%}{{ item }}{%- endif -%}
+{%- endmacro %}
+
+{% macro list_or_missing(items) -%}
+{%- if items -%}{{ items|join(", ") }}{%- else -%}<span class="missing">{{ missing }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro cite(number) -%}
+{%- if number is none -%}<span class="missing">источник не найден</span>
+{%- else -%}<a class="cite" href="#source-{{ number }}">[{{ number }}]</a>{%- endif -%}
+{%- endmacro %}
+
+{% macro cites(numbers) -%}
+{%- for number in numbers %}{{ cite(number) }}{% if not loop.last %} {% endif %}{% else %}<span class="missing">нет ссылок</span>{% endfor -%}
+{%- endmacro %}
+
+{% macro source_title(number) -%}
+{%- set source = p.sources | selectattr("number", "equalto", number) | first -%}
+{%- if source -%}{{ source.title }}{%- if source.domain %} — {{ source.domain }}{% endif -%}
+{%- else -%}<span class="missing">источник не найден</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro companies(items) -%}
+{%- if items is none -%}<span class="missing">{{ missing }}</span>
+{%- elif not items -%}не названы в источниках
+{%- else -%}{% for company in items %}{{ company.name }} ({{ labels.company_role[company.role] }}, {{ cite(company.source_number) }}){% if not loop.last %}; {% endif %}{% endfor %}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro adoption(item) -%}
+{%- if item is none -%}<span class="missing">{{ missing }}</span>
+{%- else -%}{{ labels.adoption_stage[item.stage] }} ({{ cite(item.source_number) }})
+{%- endif -%}
+{%- endmacro %}
+
+{% macro attributed_quotes(event) -%}
+{%- for company in event.companies or [] %}
+<figure class="quote"><blockquote>{{ company.quote }}</blockquote>
+<figcaption>Компания «{{ company.name }}», {{ labels.company_role[company.role] }} · {{ cite(company.source_number) }}</figcaption></figure>
+{%- endfor %}
+{%- if event.adoption %}
+<figure class="quote"><blockquote>{{ event.adoption.quote }}</blockquote>
+<figcaption>Стадия внедрения: {{ labels.adoption_stage[event.adoption.stage] }} · {{ cite(event.adoption.source_number) }}</figcaption></figure>
+{%- endif %}
+{%- endmacro %}
+
+{% macro limitation_list(items, empty) -%}
+{%- if items -%}<ul class="limits">{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+{%- else -%}<p class="missing">{{ empty }}</p>{%- endif -%}
+{%- endmacro %}
+
+{% macro record_values(values, skip=("source_id", "fragment_id")) -%}
+<dl class="record-values">{% for key, item in values.items() if key not in skip %}<dt>{{ key }}</dt><dd>{{ value(item) }}</dd>{% endfor %}</dl>
+{%- endmacro %}
+
+{% macro layered_graph(graph, key, title, description, interactive=false) -%}
+<svg class="graph" viewBox="0 0 {{ graph.width }} {{ graph.height }}" role="{{ 'group' if interactive else 'img' }}" aria-labelledby="{{ key }}-title {{ key }}-desc">
+<title id="{{ key }}-title">{{ title }}</title><desc id="{{ key }}-desc">{{ description }}</desc>
+{% for column in graph.columns %}<text class="graph-column" x="{{ column.x }}" y="18" fill="#5a6876" font-size="12" font-weight="bold" font-family="DejaVu Sans, sans-serif">{{ column.title }}{% if column.shown < column.total %} ({{ column.shown }} из {{ column.total }}){% endif %}</text>{% endfor %}
+{% for edge in graph.edges %}<path class="graph-link" d="{{ edge.path }}" fill="none" stroke="#9aa9b5" stroke-width="1.2"/>{% endfor %}
+{% for node in graph.nodes %}<g class="graph-node"{% if interactive %} tabindex="0" role="button" aria-pressed="false" data-node="{{ node.id }}" aria-label="{{ node.label }}"{% endif %}>
+<rect x="{{ node.x }}" y="{{ node.y }}" width="{{ graph.node_width }}" height="{{ graph.node_height }}" rx="6" fill="#eef3f6" stroke="{{ style.accent }}" stroke-width="1"/>
+<text x="{{ node.x + 10 }}" y="{{ node.y + 23 }}" fill="#1b2430" font-size="12" font-family="DejaVu Sans, sans-serif">{{ node.short }}</text><title>{{ node.label }}</title></g>{% endfor %}
+</svg>
+{%- if graph.hidden_nodes or graph.hidden_edges %}
+<p class="graph-note">Показан ограниченный подграф: скрыто узлов — {{ graph.hidden_nodes }}, связей — {{ graph.hidden_edges }}. Полный список приведён в таблице.</p>
+{%- endif %}
+{%- endmacro %}
+
+{% macro facet_group(key, label, scope, options) -%}
+{%- if options -%}
+<fieldset data-facet-group="{{ key }}" data-label="{{ label }}"><legend>{{ label }}</legend>
+{% for option in options %}<label><input type="checkbox" data-facet="{{ key }}" data-scope="{{ scope }}" value="{{ option.value }}"> <span>{{ option.label }}</span></label>{% endfor %}
+</fieldset>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro chart(key, title, set, facet, entries, caption) -%}
+<figure class="chart" data-chart="{{ key }}" data-set="{{ set }}" data-facet="{{ facet }}">
+<h3 id="chart-{{ key }}">{{ title }}</h3>
+<ul class="bars" aria-labelledby="chart-{{ key }}">{% for bar in entries %}<li><button type="button" class="bar" data-bar="{{ bar.value }}" aria-pressed="false" style="--share: {{ bar.percent / 100 }}"><span class="bar-label" title="{{ bar.label }}">{{ bar.label }}</span><span class="bar-track" aria-hidden="true"><span class="bar-fill"></span></span><span class="bar-count" data-bar-count>{{ bar.count }}</span></button></li>{% else %}<li class="missing">Нет данных для диаграммы.</li>{% endfor %}</ul>
+<figcaption class="caption">{{ caption }}</figcaption>
+</figure>
+{%- endmacro %}
+
+{% macro schema_diagram(diagram) -%}
+<svg class="graph schema-graph" viewBox="{{ diagram.view_box }}" role="img" aria-label="Типы сущностей и связей онтологии">
+<defs><marker id="schema-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7a8e9d"/></marker></defs>
+{% for edge in diagram.edges %}<path class="edge" d="{{ edge.path }}" fill="none" stroke="#7a8e9d" stroke-width="1.4" marker-end="url(#schema-arrow)"/><text class="edge-label" x="{{ edge.label_x }}" y="{{ edge.label_y }}" fill="#5a6876" font-size="12" text-anchor="middle" font-family="DejaVu Sans, sans-serif">{{ edge.label }}</text>{% endfor %}
+{% for node in diagram.nodes %}<circle class="node" cx="{{ node.x }}" cy="{{ node.y }}" r="28" fill="{{ style.accent }}" stroke="#ffffff" stroke-width="2"/><text class="node-label" x="{{ node.x }}" y="{{ node.y + 45 }}" fill="#1b2430" font-size="14" text-anchor="middle" font-family="DejaVu Sans, sans-serif">{{ node.label }}</text>{% endfor %}
+</svg>
+{%- endmacro %}

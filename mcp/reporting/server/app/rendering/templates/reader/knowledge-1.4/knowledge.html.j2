@@ -1,0 +1,204 @@
+{% import "reader/macros.html.j2" as ui with context -%}
+{% import "reader/macros14.html.j2" as viz with context -%}
+{% macro ref(number) -%}<a class="cite" href="#ref-{{ number }}">[{{ number }}]</a>{%- endmacro -%}
+{% set facets = p.facets -%}
+{% set has_observations = facets and "observations" in facets.sha256 -%}
+{% set has_coverage = facets and "coverage" in facets.sha256 -%}
+{% set has_counts = facets and "schema_counts" in facets.sha256 -%}
+{% set schema_labels = p.ontology.labels if p.ontology else {} -%}
+{% set island = view.graph_island -%}
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="referrer" content="no-referrer">
+<title>{{ data.title }}</title>
+<style>:root { --accent: {{ style.accent }};
+--surface-1:#fcfcfb; --ink-1:#0b0b0b; --ink-2:#52514e; --ink-3:#898781; --grid:#e1e0d9; --ink-on-seq:#0b0b0b;
+--series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a; --series-4:#eda100; --series-5:#e87ba4; --series-6:#008300; --series-7:#4a3aa7; --series-8:#e34948; --series-0:#898781;
+--seq-100:#cde2fb; --seq-300:#6da7ec; --seq-500:#256abf; --seq-700:#0d366b; }
+@media (prefers-color-scheme: dark) { :root { --surface-1:#1a1a19; --ink-1:#ffffff; --ink-2:#c3c2b7; --ink-3:#898781; --grid:#2c2c2a;
+--series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500; --series-5:#d55181; --series-6:#008300; --series-7:#9085e9; --series-8:#e66767; } }
+{{ assets.screen_css }}</style></head>
+<body>
+<div class="page" data-explore>
+<header>
+<h1>{{ data.title }}</h1>
+<p class="meta">{{ style.heading }} · результат {{ data.result_id }} · версия {{ data.result_version }}</p>
+<p class="question">{{ p.question }}</p>
+<dl class="facts">
+<dt>Коллекция</dt><dd class="mono" title="{{ p.collection_sha256 }}">{{ p.collection_sha256|short_sha }}</dd>
+<dt>Онтология</dt><dd>{% if p.ontology %}версия {{ p.ontology.version }}{% else %}<span class="missing">не передана в отчёт</span>{% endif %}</dd>
+<dt>Книги</dt><dd>{% if has_coverage %}{{ facets.coverage|length }}{% else %}<span class="missing">не передано</span>{% endif %}</dd>
+<dt>Сущности / связи / наблюдения</dt><dd>{% if has_counts %}{{ facets.schema_counts.entity.values()|sum }} / {{ facets.schema_counts.relation.values()|sum }} / {{ facets.schema_counts.observation.values()|sum }}{% else %}<span class="missing">не передано</span>{% endif %}</dd>
+<dt>Ответы</dt><dd>{{ p.counts.answers }}</dd>
+<dt>Запросы</dt><dd>{{ p.counts.queries }}, строк {{ p.counts.rows }}</dd>
+<dt>Фрагменты-источники</dt><dd>{{ p.counts.refs }}</dd>
+</dl>
+</header>
+
+<section class="summary" aria-label="Главное">
+<div><h2>Главное</h2>
+{% if p.answers or view.calculators %}<ol>{% for answer in p.answers %}<li><a href="#answer-{{ answer.number }}">{{ answer.question }}</a></li>{% endfor %}{% if view.calculators %}<li><a href="#calculators-title">Калькуляторы ({{ view.calculators|length }})</a></li>{% endif %}</ol>
+{% else %}<p>Сохранённых ответов аналитика в отчёте нет; ниже приведены результаты запросов к коллекции.</p>{% endif %}
+</div>
+<div><h2>Существенные ограничения</h2>
+{{ ui.limitation_list(p.limitations, "Ограничения не указаны.") }}
+</div>
+</section>
+
+<div class="workspace">
+<details class="filters" open>
+<summary>Фильтры</summary>
+<label class="visually-hidden" for="search">Поиск по ответам, строкам, связям и наблюдениям</label>
+<input id="search" class="search" type="search" placeholder="Поиск по тексту" data-search>
+{{ ui.facet_group("document", "Документ-источник", "all", view.documents) }}
+{{ ui.facet_group("entity_type", "Тип сущности", "all", view.filters.entity_types) }}
+{{ ui.facet_group("rtype", "Тип связи", "relation", view.relation_types) }}
+{{ ui.facet_group("observation_type", "Тип наблюдения", "all", view.filters.observation_types) }}
+{{ ui.facet_group("group", "Набор условий", "all", view.filters.groups) }}
+<p class="filter-note">Документ применяется ко всем записям, тип сущности — к связям и наблюдениям, тип наблюдения и набор условий — к наблюдениям. Нажатие на узел графа оставляет только связи и наблюдения этого узла.</p>
+<button type="button" class="reset" data-reset>Сбросить фильтры</button>
+</details>
+
+<main>
+<p class="status" aria-live="polite">Показано ответов: <strong data-count="answer">{{ p.counts.answers }}</strong> из {{ p.counts.answers }}; строк: <strong data-count="row">{{ p.counts.rows }}</strong> из {{ p.counts.rows }}; связей: <strong data-count="relation">{{ p.counts.edges }}</strong> из {{ p.counts.edges }}{% if has_observations %}; наблюдений: <strong data-count="observation">{{ facets.observations|length }}</strong> из {{ facets.observations|length }}{% endif %}. <span data-active-summary>Фильтры не заданы</span></p>
+
+<section aria-labelledby="answers-title"><h2 id="answers-title">Ответы и доказательства</h2>
+{% for answer in p.answers %}<article class="record" id="answer-{{ answer.number }}" data-record data-set="answer" data-f-document='{{ view.answer_documents[answer.number]|tojson }}'>
+<h3><span class="num">{{ answer.number }}</span>{{ answer.question }}</h3>
+<p class="question">{{ answer.answer }}</p>
+<p class="meta">Ссылки ответа: {% for number in answer.ref_numbers %}{{ ref(number) }} {% else %}нет{% endfor %}{% if answer.query_number %} · <a href="#query-{{ answer.query_number }}">запрос {{ answer.query_number }}</a>{% endif %}</p>
+{% if answer.query_number %}<details class="more"><summary>Строки запроса {{ answer.query_number }}, на которые ссылается ответ ({{ answer.evidence|length }})</summary>
+{% for row in answer.evidence %}<div class="quote"><p class="meta">Строка {{ row.row_number }} · {{ ref(row.ref_number) }}</p>{{ ui.record_values(row["values"]) }}</div>
+{% else %}<p class="missing">В запросе нет строк с этими ссылками.</p>{% endfor %}
+</details>
+{% else %}<p class="meta">Строки с этими ссылками: {% for row in answer.evidence %}<a href="#row-{{ row.query_number }}-{{ row.row_number }}">запрос {{ row.query_number }}, строка {{ row.row_number }}</a>{% if not loop.last %}; {% endif %}{% else %}нет{% endfor %}. Ответ не связан с конкретным запросом.</p>{% endif %}
+</article>{% endfor %}
+<p class="empty" data-empty="answer"{% if p.answers %} hidden{% endif %}>{% if p.answers %}Нет ответов, подходящих под фильтры.{% else %}Ответов нет.{% endif %}</p>
+</section>
+
+<section aria-labelledby="schema-title"><h2 id="schema-title">Схема онтологии: типы, а не факты</h2>
+{% if p.ontology %}<p>Схема описывает допустимые типы сущностей, связей и наблюдений. Конкретные извлечённые записи показаны в графе фактов ниже.</p>
+{% if view.ontology_diagram %}<div class="graph-wrap">{{ viz.schema_diagram14(view.ontology_diagram, view.schema_slots) }}</div>{% endif %}
+<div class="charts">
+<div><h3>Типы сущностей</h3><ul class="limits">{% for item in p.ontology.entity_types %}<li><strong title="{{ item.id }}">{{ item.label }}</strong>{% for prop in item.properties %}<br><span class="meta">{{ prop.label }} — {{ labels.value_type.get(prop.value_type, prop.value_type) }}{% if prop.required %}, обязательно{% endif %}</span>{% endfor %}</li>{% endfor %}</ul></div>
+<div><h3>Типы связей</h3><ul class="limits">{% for item in p.ontology.relation_types %}<li><strong>{{ item.label }}</strong>: {{ p.ontology.labels.get(item.source_type, item.source_type) }} → {{ p.ontology.labels.get(item.target_type, item.target_type) }}</li>{% else %}<li class="missing">Нет.</li>{% endfor %}</ul>
+<h3>Типы наблюдений</h3><ul class="limits">{% for item in p.ontology.observation_types %}<li><strong>{{ item.label }}</strong> (объект: {{ p.ontology.labels.get(item.subject_type, item.subject_type) }}){% if item.unit_required %}, с единицей{% endif %}{% if item.conditions %}; условия: {% for c in item.conditions %}{{ c.label }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</li>{% else %}<li class="missing">Нет.</li>{% endfor %}</ul></div>
+</div>
+<details class="more"><summary>Покрытие вопросов схемой</summary><ul class="limits">{% for item in p.ontology.coverage %}<li>{{ item.question_id }} — {% for element in item.schema_element_ids %}{{ p.ontology.labels.get(element, element) }}{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endfor %}</ul></details>
+{% else %}<p class="missing">Схема онтологии не передана в отчёт.</p>{% endif %}
+<h3>Записей каждого типа в коллекции</h3>
+{% if has_counts %}<div class="table-wrap"><table class="type-counts"><thead><tr><th>Тип</th><th>Записей</th><th>Вид</th></tr></thead><tbody>
+{% for kind, kind_label in (("entity", "сущность"), ("relation", "связь"), ("observation", "наблюдение")) %}{% for type_id, count in facets.schema_counts[kind]|dictsort %}<tr><td title="{{ type_id }}">{{ schema_labels.get(type_id, type_id) }}</td><td>{{ count }}</td><td>{{ kind_label }}</td></tr>{% endfor %}{% endfor %}
+{% if not facets.schema_counts.values()|map("length")|sum %}<tr><td colspan="3" class="missing">Запрос счётчиков не вернул ни одного типа.</td></tr>{% endif %}
+</tbody></table></div>
+{% else %}<p class="missing">Счётчики записей по типам не переданы в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="facts-title"><h2 id="facts-title">Граф извлечённых фактов</h2>
+{% if p.fact_graph and not p.fact_graph.edges %}<p class="missing">Запрос связей не вернул ни одной связи.</p>
+{% elif p.fact_graph %}<p class="meta">Узлы — записи коллекции, цвет — тип онтологии; линии — сохранённые связи. Ctrl + колесо мыши масштабирует, перетаскивание фона сдвигает; нажатие на узел показывает его связи и наблюдения и оставляет в таблицах только их.</p>
+<div class="graph-panel"><svg id="fact-graph" class="force" viewBox="0 0 960 600" role="group" aria-label="Граф извлечённых фактов"></svg><aside id="graph-side" class="graph-side" aria-live="polite"><p class="missing">Выберите узел, чтобы увидеть его связи и источники.</p></aside></div>
+<p class="graph-note">Ctrl + колесо — масштаб, перетаскивание — сдвиг. Стрелки ← → переходят между узлами, Enter выбирает узел.</p>
+<ul class="legend">{% for entry in view.graph_legend %}<li{% if entry.title %} title="{{ entry.title }}"{% endif %}><span class="swatch" style="background: var(--series-{{ entry.slot }})"></span>{{ entry.label }}</li>{% endfor %}</ul>
+{% if island.hidden_nodes or island.hidden_edges %}<p class="graph-note">Показан ограниченный подграф: скрыто узлов — {{ island.hidden_nodes }}, связей — {{ island.hidden_edges }}. Скрыты узлы с наименьшим числом связей; полный список связей приведён в таблице.</p>{% endif %}
+<div class="table-wrap"><table><thead><tr><th>Связь</th><th>От</th><th>К</th><th>Источник</th></tr></thead><tbody>
+{% for edge in p.fact_graph.edges %}<tr id="relation-{{ loop.index }}" data-record data-set="relation" data-edge="{{ edge.id }}" data-f-rtype='{{ [edge.label]|tojson }}' data-f-document='{{ view.edge_documents[edge.id]|tojson }}' data-f-entity_type='{{ view.filters.edge_entity_types[edge.id]|tojson }}' data-nodes='{{ [edge.source, edge.target]|tojson }}'><td>{{ edge.label }}</td><td>{{ edge.source_label }}</td><td>{{ edge.target_label }}</td><td>{{ ref(edge.ref_number) }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="empty" data-empty="relation" hidden>Нет связей, подходящих под фильтры.</p>
+{% else %}<p class="missing">Граф извлечённых фактов не передан в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="groups-title"><h2 id="groups-title">Сопоставимость наблюдений</h2>
+{% if has_observations %}<p>Наблюдения сопоставимы, когда у них один тип и один и тот же набор заданных условий. Чем больше наблюдений в группе, тем темнее ячейка.</p>
+{{ viz.comparability_matrix(facets.groups) }}
+{% else %}<p class="missing">Наблюдения не переданы в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="observations-title"><h2 id="observations-title">Наблюдения по условиям</h2>
+{% if has_observations %}{% if facets.charts %}<div class="scatters">{% for chart in facets.charts %}{{ viz.scatter_chart(chart, true) }}{% endfor %}</div>
+{% else %}<p class="missing">Нет наблюдений с числовым значением и числовым условием, графики не построены.</p>{% endif %}
+<div class="table-wrap"><table class="observations"><thead><tr><th>№</th><th>Тип</th><th>Объект</th><th>Значение</th><th>Условия</th><th>Источник</th></tr></thead><tbody>
+{% for o in facets.observations %}<tr data-record id="obs-{{ o.number }}" data-set="observation" data-f-document='{{ [o.source_id]|tojson }}' data-f-observation_type='{{ [o.type]|tojson }}' data-f-group='{{ [o.group]|tojson }}' data-f-entity_type='{{ [o.subject_type]|tojson }}' data-nodes='{{ [o.subject_id]|tojson }}'><td>{{ o.number }}</td><td>{{ o.type_label }}</td><td>{{ o.subject_label }}</td><td>{{ o.value_text }}{% if o.unit %} {{ o.unit }}{% endif %}</td><td>{% if o.condition_text %}{{ o.condition_text }}{% else %}<span class="missing">условия не указаны</span>{% endif %}</td><td>{{ viz.cite(o.ref_number) }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="empty" data-empty="observation"{% if facets.observations %} hidden{% endif %}>{% if facets.observations %}Нет наблюдений, подходящих под фильтры.{% else %}Запрос наблюдений не вернул ни одной строки.{% endif %}</p>
+{% else %}<p class="missing">Наблюдения не переданы в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="coverage-title"><h2 id="coverage-title">Покрытие по книгам</h2>
+{% if has_coverage %}{{ viz.coverage_bars(facets.coverage, view.documents|map(attribute="value")|list) }}
+{% else %}<p class="missing">Покрытие по книгам не передано в отчёт.</p>{% endif %}
+</section>
+
+<section aria-labelledby="gaps-title"><h2 id="gaps-title">Пробелы в условиях</h2>
+{% if not has_observations %}<p class="missing">Наблюдения не переданы в отчёт.</p>
+{% elif not p.ontology %}<p class="missing">Схема онтологии не передана: обязательные условия неизвестны, пробелы не вычислены.</p>
+{% else %}<p>Наблюдения без хотя бы одного обязательного по схеме условия; сравнивать их с остальными можно только после уточнения условий.</p>
+{{ viz.gaps_table(facets.gaps) }}{% endif %}
+</section>
+
+<section aria-labelledby="charts-title"><h2 id="charts-title">Распределения</h2>
+<div class="charts">
+{{ ui.chart("documents", "Строки запросов по документам", "row", "document", view.charts.documents, "Единица — строка результата запроса; выборка — " ~ p.counts.rows ~ " строк " ~ p.counts.queries ~ " запросов; строки без ссылки на фрагмент показаны отдельно. Пересчитывается по фильтрам.") }}
+{% if p.fact_graph %}{{ ui.chart("relations", "Связи графа по типам", "relation", "rtype", view.charts.relations, "Единица — связь; выборка — " ~ p.counts.edges ~ " связей результата запроса к таблице связей" ~ (", ограниченного лимитом строк" if p.fact_graph.truncated else "") ~ ". Пересчитывается по фильтрам.") }}{% endif %}
+</div>
+</section>
+
+<section aria-labelledby="queries-title"><h2 id="queries-title">Результаты запросов</h2>
+{% for query in p.queries %}<details class="record" id="query-{{ query.number }}" open><summary><strong>Запрос {{ query.number }}</strong> · строк {{ query.rows|length }}{% if query.truncated %} · ограничен лимитом строк{% endif %}</summary>
+<details class="more"><summary>SQL-запрос</summary><pre>{{ query.sql }}</pre>{% if query.parameters %}<p class="meta">Параметры: {{ query.parameters|tojson }}</p>{% endif %}</details>
+{% for row in query.rows %}<div class="quote" id="row-{{ query.number }}-{{ row.number }}" data-record data-set="row" data-f-document='{{ view.row_documents[query.number ~ "-" ~ row.number]|tojson }}'><p class="meta">Строка {{ row.number }} · {% if row.ref_number %}{{ ref(row.ref_number) }}{% else %}<span class="missing">без ссылки на фрагмент</span>{% endif %}</p>{{ ui.record_values(row["values"]) }}</div>
+{% else %}<p class="missing">Запрос не вернул строк.</p>{% endfor %}
+</details>{% endfor %}
+<p class="empty" data-empty="row" hidden>Нет строк, подходящих под фильтры.</p>
+</section>
+</main>
+</div>
+
+{% if view.calculators %}<section aria-labelledby="calculators-title">
+<h2 id="calculators-title">Калькуляторы</h2>
+<p class="meta">Формулы над наблюдениями коллекции. Каждое число ведёт к фрагменту-источнику; значения вне наблюдённого диапазона не интерполируются.</p>
+{% for calc in view.calculators %}<section class="calc" data-calc="{{ calc.calculator_id }}" aria-labelledby="calc-{{ calc.calculator_id }}">
+<h3 id="calc-{{ calc.calculator_id }}">{{ calc.title }}</h3>
+<p>{{ calc.purpose }}</p>
+<p class="meta">Формула: <code>{{ calc.formula }}</code></p>
+<div class="calc-grid">
+{% for input in calc.inputs %}<label class="calc-field">{{ input.label }}{% if input.unit %} <span class="unit">({{ input.unit }})</span>{% endif %}
+{% if input.source == "collection" %}<select data-input="{{ input.id }}">{% for row in input.rows %}<option value="{{ loop.index0 }}">{{ row.subject_label }} · {{ row.value|calc_number("fixed") }}{% if row.unit %} {{ row.unit }}{% endif %}{% if row.conditions %} · {{ row.conditions }}{% endif %}</option>{% endfor %}</select>
+<p class="meta calc-rows">{{ viz.calc_row_summary(input.row_count, input.truncated, input.skipped) }}</p>
+{% else %}<input type="number" data-input="{{ input.id }}" min="{{ input.range[0] }}" max="{{ input.range[1] }}" step="any" value="{{ input.default }}">{% endif %}</label>
+{% endfor %}</div>
+<p class="calc-out"><span id="calc-out-label-{{ calc.calculator_id }}">{{ calc.output.label }}</span>: <output class="calc-result" data-output="{{ calc.output.id }}" aria-labelledby="calc-out-label-{{ calc.calculator_id }}">—</output>{% if calc.output.unit != "1" %} <span class="unit">{{ calc.output.unit }}</span>{% endif %}</p>
+{% if calc.thresholds %}<ul class="calc-thresholds">{% for t in calc.thresholds %}<li data-threshold="{{ loop.index0 }}">{{ t.label }}: {{ compare_symbols[t.compare] }} {{ t.value|calc_number(calc.output.format) }} <span class="calc-mark"></span> <span class="meta">({{ t.source_label }})</span></li>{% endfor %}</ul>{% endif %}
+{% if calc.sensitivity %}<figure class="calc-figure"><figcaption>Чувствительность к «{{ calc.sensitivity.label }}»</figcaption><svg class="calc-sens" data-sens="{{ calc.calculator_id }}" viewBox="0 0 480 200" role="img" aria-label="Кривая чувствительности"></svg></figure>{% endif %}
+<div class="calc-prov">{% for input in calc.inputs if input.source == "collection" %}<blockquote data-prov="{{ input.id }}"><p class="meta">{{ input.label }} · <span data-prov-source></span> <a class="cite" data-prov-ref href="#">[…]</a></p><p data-prov-quote></p></blockquote>{% endfor %}</div>
+<p class="calc-warning" hidden></p>
+{% if calc.validity or calc.assumptions %}<details><summary>Область применимости и допущения</summary><ul>{% for item in calc.validity %}<li>{{ item }}</li>{% endfor %}{% for item in calc.assumptions %}<li>Допущение: {{ item }}</li>{% endfor %}</ul></details>{% endif %}
+</section>{% endfor %}
+</section>{% endif %}
+
+<section class="appendix" aria-label="Приложения">
+<details><summary>Фрагменты-источники</summary>
+<div class="table-wrap"><table><thead><tr><th>№</th><th>Документ</th><th>Фрагмент</th></tr></thead><tbody>
+{% for item in p.refs %}<tr id="ref-{{ item.number }}"><td>[{{ item.number }}]</td><td title="{{ item.source_id }}">{{ view.document_labels[item.source_id] }}</td><td class="mono">{{ item.fragment_id }}</td></tr>{% else %}<tr><td colspan="3" class="missing">Ссылок нет.</td></tr>{% endfor %}
+</tbody></table></div>
+</details>
+<details><summary>Техническое происхождение</summary>
+<dl class="attrs"><dt>Проект / запуск</dt><dd class="mono">{{ data.project_id }} / {{ data.run_id }}</dd>
+<dt>Коллекция</dt><dd class="mono">{{ p.collection_sha256 }}</dd>
+{% if p.ontology %}<dt>Онтология</dt><dd class="mono">{{ p.ontology.ontology_id }} · {{ p.ontology.sha256 }}</dd>{% endif %}
+{% for query in p.queries %}<dt>Запрос {{ query.number }}</dt><dd class="mono">{{ query.sha256 }}</dd>{% endfor %}
+{% if p.fact_graph %}<dt>Граф фактов</dt><dd class="mono">{{ p.fact_graph.sha256 }}</dd>{% endif %}
+{% if facets %}{% set role_labels = {"observations": "Наблюдения", "coverage": "Покрытие по книгам", "schema_counts": "Счётчики типов"} %}{% for role, sha in facets.sha256|dictsort %}<dt>{{ role_labels[role] }}</dt><dd class="mono">{{ sha }}</dd>{% endfor %}{% endif %}
+{% for calc in view.calculators %}<dt>Калькулятор {{ calc.calculator_id }}</dt><dd class="mono">{{ calc.sha256 }}</dd>{% endfor %}</dl>
+</details>
+</section>
+</div>
+<script type="application/json" id="graph-data">{{ island|island_json|safe }}</script>
+<script type="application/json" id="calculator-data">{{ view.calculators_island|island_json|safe }}</script>
+<script>{{ assets.graph_js }}</script>
+<script>{{ assets.explore_js }}</script>
+<script>{{ assets.calc_formula_js }}</script>
+<script>{{ assets.calc_js }}</script>
+</body></html>
