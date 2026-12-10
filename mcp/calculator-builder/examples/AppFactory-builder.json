@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "items": {
+    "agents": [
+      {
+        "allowed_tools": [],
+        "output_save_key": "calculator_demo_result",
+        "display_name": "Конструктор калькуляторов — локально",
+        "_id": "calculator_builder_demo",
+        "model": "openrouter/openai/gpt-4.1-mini",
+        "agent_class": "GenericAgent",
+        "allowed_mcp_tools": [
+          "cbl_get_builder_spec",
+          "cbl_build_calculator"
+        ],
+        "description": "Конструктор калькуляторов — локально",
+        "type": "generic",
+        "system_prompt": "Ты создаёшь калькулятор по запросу пользователя. Сначала вызови cbl_get_builder_spec, затем напиши минимальный Python-код и отправь пакет в cbl_build_calculator. Не выполняй код самостоятельно. В package соблюдай полученный контракт, укажи единицы SI, ограничения, JSON Schema входов и выходов и корректный example для каждого метода. Не используй schema pattern или refs. Если сборка отклонена, исправь причину и повтори максимум один раз. В конце выдай ссылку ZIP, SHA256 и результат проверки только из ответа инструмента. Не выдумывай URL. HTML и автоматический деплой не нужны.",
+        "enabled": true,
+        "name": "calculator_builder_demo",
+        "step_limit": 12,
+        "allowed_phases": [
+          "calculator_demo"
+        ]
+      }
+    ],
+    "workflows": [
+      {
+        "max_iterations": 6,
+        "_id": "calculator_builder_demo",
+        "name": "calculator_builder_demo",
+        "run_timeout_seconds": 900,
+        "is_default": false,
+        "description": "Конструктор калькуляторов — локально",
+        "execution_mode": "static",
+        "edges": [
+          {
+            "to": "calculate",
+            "from": "start"
+          },
+          {
+            "to": "end",
+            "from": "calculate"
+          }
+        ],
+        "nodes": [
+          {
+            "type": "start",
+            "id": "start",
+            "can_delegate": false
+          },
+          {
+            "task_type": "calculator_demo",
+            "type": "phase",
+            "agent_selection": "direct",
+            "reads": [
+              "user_prompt"
+            ],
+            "phase_label": "calculator_demo",
+            "can_delegate": false,
+            "writes": [
+              "calculator_demo_result"
+            ],
+            "description": "Ты создаёшь калькулятор по запросу пользователя. Сначала вызови cbl_get_builder_spec, затем напиши минимальный Python-код и отправь пакет в cbl_build_calculator. Не выполняй код самостоятельно. В package соблюдай полученный контракт, укажи единицы SI, ограничения, JSON Schema входов и выходов и корректный example для каждого метода. Не используй schema pattern или refs. Если сборка отклонена, исправь причину и повтори максимум один раз. В конце выдай ссылку ZIP, SHA256 и результат проверки только из ответа инструмента. Не выдумывай URL. HTML и автоматический деплой не нужны.",
+            "agent_type": "calculator_builder_demo",
+            "id": "calculate"
+          },
+          {
+            "type": "end",
+            "id": "end",
+            "can_delegate": false
+          }
+        ]
+      }
+    ]
+  }
+}

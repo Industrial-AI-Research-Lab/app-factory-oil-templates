@@ -1,0 +1,6 @@
+FROM calculator-builder:local AS builder
+FROM calculator-runtime:1
+USER root
+COPY --from=builder /usr/local/bin/docker /usr/local/bin/docker
+RUN pip install --no-cache-dir boto3==1.40.64 black==25.9.0 ruff==0.14.3
+ENTRYPOINT ["python"]

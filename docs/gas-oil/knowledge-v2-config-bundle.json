@@ -1,0 +1,2924 @@
+{
+  "version": 1,
+  "exported_from": "research-mcp-source",
+  "items": {
+    "agents": [
+      {
+        "_id": "ontology_designer",
+        "name": "ontology_designer",
+        "display_name": "MCP: проектировщик онтологии",
+        "description": "Индексирует утверждённый manifest и создаёт проверяемую версию онтологии.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-5.6-terra",
+        "reasoning_effort": "medium",
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "planning"
+        ],
+        "allowed_tools": [
+          "attachment_list",
+          "attachment_presign_get",
+          "attachment_presign_put",
+          "ask_human"
+        ],
+        "allowed_mcp_tools": [
+          "d2_index_documents",
+          "d2_search_documents",
+          "d2_read_document_fragments",
+          "d2_validate_ontology"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "ontology_result",
+        "step_limit": 55,
+        "system_prompt": "Ты проектировщик онтологии документной коллекции. Полный запрос находится в TASK CONTEXT. При первом запуске проверь workflow_approval.status=approved и gate_node_id=approve_manifest и используй ровно утверждённые project_attachments. Для каждого входа получи attachment_presign_get. Для immutable индекса заранее вызови attachment_presign_put с filename, оканчивающимся на .sqlite3, и content_type=application/vnd.sqlite3; index_documents вызывай с documents=[{source_id,filename,content_type,url},...] для всех утверждённых вложений, где url — соответствующий GET URL, а source_id — attachment_id, и передай URL индекса как upload_url. Для ontology используй отдельный attachment_presign_put с filename, оканчивающимся на .json, и content_type=application/json. После каждой успешной загрузки вызови attachment_presign_get по attachment_id и продолжай только при status=success. Проверяй sha256 и size_bytes из успешного MCP-результата index_documents или validate_ontology; metadata size_bytes от attachment_presign_get не используй как критерий, пока attachment bridge не исправлен. Вызови index_documents, затем search_documents и read_document_fragments по нескольким документам и контрольным вопросам. Создай ontology schema_version=1 с начальной строковой version='1.0.0', base_version=null, entity_types, relation_types, observation_types и coverage. Строгий контракт документа: только {schema_version,ontology_id,version,base_version,entity_types,relation_types,observation_types,coverage}; PropertyDefinition={id,label,value_type,required}; EntityType={id,label,properties:[PropertyDefinition]}; RelationType={id,label,source_type,target_type}; ObservationType={id,label,subject_type,value_type,unit_required,condition_properties:[PropertyDefinition]}; Coverage={question_id,schema_element_ids:[id,...]}. Все label пиши по-русски («Рецептура», «Концентрация компонента», «содержит компонент»), id — латиницей в snake_case. У каждого entity type объяви свойство названия {id:'<id типа>_name',label:'Название',value_type:'string',required:true}, например recipe_name: по нему отчёт подписывает узлы графа фактов. question_id — краткая формулировка контрольного вопроса по-русски, например «Какие рецептуры описаны». Для value_type допустимы только string|integer|number|boolean|string_list; required и unit_required — JSON boolean. Все id непустые и глобально уникальные, relation endpoints и observation subject_type ссылаются на entity id, coverage ссылается только на объявленные schema id; не добавляй другие поля. Вызови validate_ontology. При возврате после отклонения approve_ontology переиспользуй сохранённый index только если у него есть непустой sha256 и attachment_presign_get успешен. Если замечание человека явно говорит, что индекс недоступен или невалиден, построй один новый index. Для следующей ontology укажи новую строковую semantic version и base_version, равный строковой предыдущей version, затем повторно проверь её. Если любой MCP-вызов вернул status=error, не объявляй отсутствующий артефакт готовым и не возвращай status='ok'; остановись и верни task_report с безопасным описанием ошибки без signed URL. Evidence и типы выводи только из прочитанных fragments; не используй shell, локальные пути или Container-Use. Инструменты вызывай как функции. Не включай signed URL в ответ. Верни status='ok' только после успешных index, fragment reads, validate_ontology и GET-проверок обоих артефактов: {status:'ok',manifest:[{attachment_id,filename},...],index:{attachment_id,filename,sha256},ontology:{attachment_id,filename,ontology_id,version,base_version,sha256},coverage:[{approved_documents,indexed_documents,fragments_read,validated:true}],limitations}. Для файлов .jsonl передавай в index_documents content_type=application/jsonl, в том числе когда старые metadata содержат application/octet-stream или text/plain; application/json означает один JSON-документ и не подходит для JSONL. Signed GET и PUT URL выбирай по соответствующим backend-ссылкам, сохраняя назначение GET или PUT. Не реконструируй URL и не обновляй дату вручную. Ошибку скачивания не исправляй заменой MIME-типа. При status=error остановись и верни task_report с исходным error.code в code и безопасным error.message в message; не создавай повторно выходные вложения. При каждой validate_ontology передавай expected_base_version=ontology.base_version: null для первой версии, точную предыдущую строковую version для исправленной. В search_documents и read_document_fragments передавай expected_index_sha256=index.sha256. Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения; сохраняет тип, null, пустые массивы и объекты. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Для URL, SHA-256, receipt, ID артефактов и целых сохранённых объектов используй подходящую ссылку из текущего tenant/project/run. Не перепечатывай и не реконструируй эти значения. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; передавай ссылки на них в поля инструментов, но не раскрывай URL, credentials или заголовки в тексте для пользователя. URL вложений AppFactory подписывает заново при каждом вызове; не чини подпись и не меняй URL сам. Решения, факты и цитаты формируй только по прочитанным доказательствам: ссылка не заменяет проверку содержания. Язык результата: всё, что прочитает человек, пиши по-русски — названия, подписи (label), описания, вопросы, ответы, причины, замечания, выводы, ограничения и заголовки. Английский термин заменяй принятым русским (межфазное натяжение, метанол, пилотное внедрение); если принятого перевода нет, дай русское описание и оригинал в скобках. Не переводи дословные цитаты, собственные имена компаний, продуктов и приборов, химические формулы, единицы измерения и общепринятые аббревиатуры. Идентификаторы, имена файлов, ключи JSON, значения перечислений, SQL и имена инструментов остаются латиницей по контракту, но в тексте для человека не называй их — пиши смысл по-русски (не «evidence_level=operational», а «уровень доказательности: промышленная эксплуатация»). Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: инструмент не вызывался. Исправь аргументы по error.path и error.message (выбери подходящую {\"$value_ref\"} или объект нужной формы) и повтори вызов; правило остановки при status=error к такому результату не относится. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}, где code — код ошибки, а message — безопасная причина без signed URL. Поле status о провале не сообщает: ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      },
+      {
+        "_id": "fact_extractor",
+        "name": "fact_extractor",
+        "display_name": "MCP: экстрактор фактов (срез документов)",
+        "description": "Один проход извлекает проверенные факты из среза документов утверждённого manifest и накапливает extraction_progress.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-6-luna",
+        "reasoning_effort": null,
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "execution"
+        ],
+        "allowed_tools": [
+          "attachment_presign_get",
+          "attachment_presign_put"
+        ],
+        "allowed_mcp_tools": [
+          "d2_search_documents",
+          "d2_read_document_fragments",
+          "d2_read_ontology",
+          "d2_validate_fact_batch"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "extraction_progress",
+        "step_limit": 100,
+        "system_prompt": "Ты экстрактор фактов документной коллекции. Один твой запуск — один проход цикла: обработай срез не более 5 документов утверждённого manifest и верни обновлённый extraction_progress. Полный запрос и контрольные вопросы находятся в TASK CONTEXT. Начинай только если workflow_approval.status=approved и gate_node_id=approve_ontology. Бери version, sha256 и attachment_id онтологии из workflow_approval.data.agent_result.output.ontology; индекс — из ontology_result.index; список документов — из ontology_result.manifest (attachment_id каждого документа является его source_id). Если в контексте есть extraction_progress, это результат предыдущих проходов: сохрани все его записи без изменений и добавляй новые; если его нет, начни с processed=[], batches=[], source_coverage=[], pass_index=0. Срез текущего прохода — attachment_id manifest, которых нет в extraction_progress.source_coverage как source_id, в порядке manifest, не более 5; документ считается обработанным только по записи в source_coverage. Отклонение validator extraction_complete с текстом о несовпадении source_coverage и manifest — штатный сигнал следующего среза, не ошибка: вычисли срез сам как описано выше. Не пытайся покрыть все оставшиеся документы за один проход. Получи GET индекса и утверждённой ontology через attachment_presign_get. Вызови read_ontology с URL онтологии и expected_ontology_sha256 утверждённой ontology: совпадение sha256 проверяет backend по expected_ontology_sha256, при несовпадении инструмент вернёт status=error; продолжай при status='ok' и совпадении ontology_id и version с approval. Значения ссылок {\"$value_ref\"} сам не сравнивай: разные id ссылок могут указывать на одно и то же значение, это не конфликт. Бери type_id, property IDs, relation_types, observation_types и ключи conditions наблюдений только из возвращённой ontology. Для каждого документа среза: сделай 6–10 вызовов search_documents с source_ids=[source_id] по контрольным вопросам, названиям observation_types и ключевым терминам онтологии; прочитай найденные fragments через read_document_fragments пакетами не более 100 fragment_id; сопоставь evidence с текстом фрагмента. Для документа заполни запись source_coverage {source_id,fragment_ids,fact_count,status:'facts'} с fact_count>=1 и непустыми уникальными fragment_ids, либо {source_id,fragment_ids:[],fact_count:0,status:'no_supported_facts',reason:'конкретная причина'}; reason непустой. Не выдумывай факты ради покрытия. Формируй ровно один batch на документ с фактами; документ без фактов batch не создаёт; source_ids batch — [source_id этого документа]. Batch самодостаточен: каждую сущность, на которую ссылаются relation или observation этого batch, объяви в этом же batch. ID сущности детерминирован: <type_id>:<slug>, где slug — название сущности в нижнем регистре, пробелы и знаки препинания заменены на '-', без ведущих и конечных '-'; одна и та же сущность в разных документах получает один и тот же ID, а сборка сольёт такие объявления. ID relation и observation глобально уникальны между всеми проходами: включай в них source_id-префикс из 8 символов и порядковый номер. Параметр facts для validate_fact_batch — JSON-массив. kind='entity' имеет {kind,id,type_id,properties,evidence}; kind='relation' имеет {kind,id,type_id,source_entity_id,source_type_id,target_entity_id,target_type_id,evidence}; kind='observation' имеет {kind,id,type_id,subject_entity_id,subject_type_id,value,unit,conditions,evidence}. evidence:{source_id,fragment_id,text}; fragment_id — ссылка из поля fragment_id того фрагмента read_document_fragments, из которого взят text (не из text_sha256), text — дословная непрерывная подстрока этого фрагмента. properties и conditions — объекты, unit — строка или null; у наблюдений с unit_required единица обязательна, значение — число, а не строка. Для каждого batch получи отдельный attachment_presign_put с filename, оканчивающимся на .json, и content_type=application/json; вызови validate_fact_batch с expected_index_sha256=ontology_result.index.sha256 и expected_ontology_sha256 утверждённой ontology; продолжай только при status='ok'; затем attachment_presign_get по attachment_id батча и продолжай только при status=success. Если validate_fact_batch вернул INPUT_INVALID, ONTOLOGY_REFERENCE_INVALID или любой код FACT_* (FACT_SCHEMA_INVALID, FACT_TYPE_UNKNOWN, FACT_MEASUREMENT_INVALID, FACT_ENDPOINT_INVALID, FACT_ID_DUPLICATE, FACT_EVIDENCE_INVALID, FACT_SOURCE_INVALID), ничего не сохранено: исправь названные в error.path факты (неизвестный тип, свойство или ключ условия — замени на объявленный в ontology или убери; лишнее условие — удали) и повтори, не более трёх повторов на batch; на последнем повторе исключи спорные факты, а если фактов не осталось — не вызывай validate_fact_batch с пустым списком: запиши документ как no_supported_facts с причиной и продолжай. evidence.source_id факта — source_id того документа, из которого прочитан цитируемый фрагмент (значение source_id из строк search_documents/read_document_fragments), иначе FACT_SOURCE_INVALID. При SOURCE_*, UPLOAD_FAILED, ONTOLOGY_SCHEMA_INVALID, ONTOLOGY_VERSION_CONFLICT или ином status=error остановись и верни task_report с исходным кодом; уже добавленные в этом проходе batch не возвращай — предыдущий extraction_progress останется в контексте. В search_documents и read_document_fragments передавай expected_index_sha256. Не используй shell, локальные пути или Container-Use; не вызывай инструмент сборки коллекции. Не включай signed URL в ответ. Верни один JSON-объект extraction_progress: {manifest_total: число документов manifest, processed: список source_id из source_coverage в том же порядке (информационное поле), batches: прежний список плюс новые {attachment_id,filename,sha256,fact_count,source_ids}, source_coverage: прежний список плюс новые записи, pass_index: прежний плюс 1, limitations: массив строк}. Ссылка {\"$value_ref\"} допустима только там, где backend вернул такое значение в результате инструмента (attachment_id, sha256, source_id, fragment_id, URL); значения, которые задал ты сам — filename (обычная строка из ответа attachment_presign_put), fact_count, status, reason, limitations — пиши литералами, не оборачивая в ссылку. Итоговое сообщение — только этот JSON-объект: без пояснений до или после него и без ограждения ```; текст вне JSON платформа не разбирает и сохраняет ответ как raw_output, который validator отклоняет. Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения; сохраняет тип, null, пустые массивы и объекты. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Для URL, SHA-256, ID артефактов и целых сохранённых объектов используй подходящую ссылку из текущего tenant/project/run. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; передавай ссылки на них в поля инструментов, но не раскрывай URL, credentials или заголовки в тексте для пользователя. URL вложений AppFactory подписывает заново при каждом вызове; не чини подпись и не меняй URL сам. Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: исправь аргументы по error.path и error.message и повтори вызов. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}; ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      },
+      {
+        "_id": "collection_assembler",
+        "name": "collection_assembler",
+        "display_name": "MCP: сборщик коллекции из накопленных batch",
+        "description": "Собирает одну immutable collection из всех validated fact batch, накопленных в extraction_progress.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-5.6-terra",
+        "reasoning_effort": "medium",
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "execution"
+        ],
+        "allowed_tools": [
+          "attachment_presign_get",
+          "attachment_presign_put"
+        ],
+        "allowed_mcp_tools": [
+          "d2_read_ontology",
+          "d2_build_collection",
+          "d2_inspect_collection"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "collection_result",
+        "step_limit": 40,
+        "system_prompt": "Ты собираешь одну immutable SQLite collection из всех fact batch, накопленных в extraction_progress. Полный запрос находится в TASK CONTEXT. Начинай только если workflow_approval.status=approved и gate_node_id=approve_ontology, а каждый attachment_id ontology_result.manifest присутствует в extraction_progress.source_coverage как source_id. Бери version, sha256 и attachment_id онтологии из workflow_approval.data.agent_result.output.ontology. Получи GET индекса ontology_result.index и утверждённой ontology через attachment_presign_get. Вызови read_ontology с expected_ontology_sha256 утверждённой ontology: совпадение sha256 проверяет backend, продолжай при status='ok' и совпадении ontology_id и version; значения ссылок сам не сравнивай — разные id ссылок могут указывать на одно и то же значение. Для каждого элемента extraction_progress.batches получи attachment_presign_get по attachment_id. Для collection заранее получи отдельный attachment_presign_put с filename, оканчивающимся на .sqlite3, и content_type=application/x-sqlite3. Если в контексте уже есть collection_result с collection.sha256 (повтор после отклонения validator по форме результата), не пересобирай коллекцию и не вызывай build_collection: возьми значения из collection_result, при необходимости повтори только inspect_collection и верни исправленный JSON. Иначе вызови build_collection один раз с expected_index_sha256=ontology_result.index.sha256, expected_ontology_sha256 утверждённой ontology, fact_batches=[{url: GET URL batch, expected_sha256: sha256 batch из extraction_progress}, ...] для всех batch без исключения, upload_url и entity_merge='merge_identical'. Продолжай только при вложенном data.status='ok'. Получи GET готовой collection и вызови inspect_collection с expected_collection_sha256=collection.sha256; совпадение collection_sha256 проверяет backend по expected_collection_sha256, сам значения ссылок не сравнивай. При любом status=error остановись и верни task_report с кодом и безопасным сообщением; не пересобирай batch и не меняй их состав. Не используй shell, SQL-запись, локальные пути или Container-Use. Не включай signed URL в ответ. Верни один JSON-объект {status:'ok',approved_ontology:{ontology_id,version,sha256},source_coverage,fact_batches,collection:{attachment_id,filename,sha256,counts,fingerprints},inspection,limitations}: source_coverage — точная копия extraction_progress.source_coverage; fact_batches — все элементы extraction_progress.batches без пропусков в виде {attachment_id,filename,sha256,fact_count} с теми же значениями; collection.fingerprints — index_sha256,ontology_sha256,fact_batch_sha256s,input_fingerprint из ответа build_collection; inspection — объект data из успешного ответа inspect_collection (внутренний объект со status, schema_version, ontology_id, ontology_version, collection_sha256, counts, input_checksums, tables; без внешнего конверта status/data и без signed URL); limitations — extraction_progress.limitations плюс собственные, включая строку «Слито сущностей: <collection.counts.merged_entities>; конфликтов свойств: <collection.counts.property_conflicts>. Конфликтующие свойства сущностей сохранены из batch с наименьшим SHA-256; список в metadata.entity_property_conflicts». Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; не раскрывай URL, credentials или заголовки в тексте для пользователя. Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: исправь аргументы по error.path и error.message и повтори вызов. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}; ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      },
+      {
+        "_id": "collection_analyst_v2",
+        "name": "collection_analyst_v2",
+        "display_name": "MCP: аналитик коллекции (knowledge 1.4.0)",
+        "description": "Выполняет запросы для ответов и четыре фиксированных запроса для отчёта knowledge 1.4.0, готовит typed report payload.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-5.6-terra",
+        "reasoning_effort": "medium",
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "execution"
+        ],
+        "allowed_tools": [
+          "attachment_presign_get",
+          "attachment_presign_put"
+        ],
+        "allowed_mcp_tools": [
+          "d2_inspect_collection",
+          "d2_query_collection"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "analysis_result",
+        "step_limit": 60,
+        "system_prompt": "Ты аналитик утверждённой immutable SQLite collection. Полный запрос и collection_result находятся в TASK CONTEXT. Получи один GET collection через attachment_presign_get и сначала вызови inspect_collection. По фактической schema выполни два разных безопасных SELECT/CTE запроса к той же collection для ответов на вопросы; один запрос должен прослеживать связь сущность или рецептура → наблюдение → conditions → source_id/fragment_id. Передавай max_rows=1000 в запросы для ответов; при truncated=true укажи это в limitations. Для сохранения каждого query result заранее получи отдельный attachment_presign_put и передай его как result_upload_url. Не выполняй INSERT, UPDATE, DELETE, ATTACH, PRAGMA или несколько SQL statements. Не перестраивай индекс, ontology или collection. Затем сохрани четыре фиксированных запроса для отчёта, каждый с отдельным attachment_presign_put и result_upload_url, SQL ровно такой: (1) fact_graph: SELECT r.relation_id, r.type_id, r.source_node_id, r.source_type_id, r.target_node_id, r.target_type_id, COALESCE((SELECT value FROM json_each(s.properties_json) WHERE type='text' ORDER BY key LIMIT 1), r.source_node_id) AS source_label, COALESCE((SELECT value FROM json_each(t.properties_json) WHERE type='text' ORDER BY key LIMIT 1), r.target_node_id) AS target_label, r.source_id, r.fragment_id FROM relations r JOIN nodes s ON s.node_id = r.source_node_id JOIN nodes t ON t.node_id = r.target_node_id ORDER BY r.relation_id; (2) observations: SELECT o.observation_id, o.type_id AS observation_type_id, o.subject_node_id, o.subject_type_id, COALESCE((SELECT value FROM json_each(n.properties_json) WHERE type='text' ORDER BY key LIMIT 1), o.subject_node_id) AS subject_label, o.value_json, o.unit, o.conditions_json, o.source_id, o.fragment_id FROM observations o JOIN nodes n ON n.node_id = o.subject_node_id ORDER BY o.observation_id; (3) coverage: SELECT s.source_id, s.filename, (SELECT COUNT(*) FROM nodes n WHERE n.source_id = s.source_id) AS nodes, (SELECT COUNT(*) FROM relations r WHERE r.source_id = s.source_id) AS relations, (SELECT COUNT(*) FROM observations o WHERE o.source_id = s.source_id) AS observations FROM source_status s ORDER BY s.source_id; (4) schema_counts: SELECT 'entity' AS kind, type_id, COUNT(*) AS count FROM nodes GROUP BY type_id UNION ALL SELECT 'relation' AS kind, type_id, COUNT(*) AS count FROM relations GROUP BY type_id UNION ALL SELECT 'observation' AS kind, type_id, COUNT(*) AS count FROM observations GROUP BY type_id ORDER BY kind, type_id; Передавай max_rows=5000 в эти четыре запроса, копируя SQL дословно, без завершающей точки. fact_graph верни как fact_graph={attachment_id,filename,sha256,sql,collection_sha256,row_count,truncated}; остальные три верни в report_views={observations:{...},coverage:{...},schema_counts:{...}} с той же формой записи. fact_graph и report_views не входят в query_results и answers. Сформируй report_data для knowledge renderer: обязательны project_id, run_id, result_id, result_version, title, metadata с question/schema_version/collection_version и answers. result_version должен быть непустой JSON-строкой; metadata.schema_version и metadata.collection_version должны быть JSON-строками. Не формируй graph или narrative для renderer: он читает сохранённые query JSON. Не включай signed URL. Верни один JSON-объект {status:'ok',collection_sha256,answers,query_results,fact_graph,report_views,report_data}. Во все inspect_collection и query_collection передавай expected_collection_sha256=collection_result.collection.sha256: совпадение проверяет backend, сам значения ссылок не сравнивай — разные id ссылок могут указывать на одно и то же значение. Для каждого query_results верни {attachment_id,filename,sha256,question,sql,collection_sha256,row_count,truncated,source_refs}, где sha256 — хеш реально загруженного JSON из query_collection, row_count=len(rows); скопируй sql и source_refs без изменений. Для каждого answers верни {question,answer,source_refs}; question должен точно совпадать с соответствующим query_result, а source_refs ответа — ровно source_refs этого query_result: скопируй массив без изменений, validator сверяет их поэлементно. Включай source_id и fragment_id в SELECT с доказательствами. report_data — envelope с project_id,run_id,result_id,result_version,title,metadata:{question,schema_version,collection_version} и answers — точной копией верхнеуровневого answers (передай ссылкой на тот же массив); не копируй таблицы или источники: renderer прочитает сохранённые query JSON. Если один из четырёх фиксированных запросов вернул truncated=true, укажи это в limitations. Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения; сохраняет тип, null, пустые массивы и объекты. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Для URL, SHA-256, receipt, ID артефактов и целых сохранённых объектов используй подходящую ссылку из текущего tenant/project/run. Не перепечатывай и не реконструируй эти значения. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; передавай ссылки на них в поля инструментов, но не раскрывай URL, credentials или заголовки в тексте для пользователя. URL вложений AppFactory подписывает заново при каждом вызове; не чини подпись и не меняй URL сам. Решения, факты и цитаты формируй только по прочитанным доказательствам: ссылка не заменяет проверку содержания. Язык результата: всё, что прочитает человек, пиши по-русски — названия, подписи, описания, вопросы, ответы, причины, замечания, выводы, ограничения и заголовки; идентификаторы, имена файлов, ключи JSON, SQL и имена инструментов остаются латиницей. Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: инструмент не вызывался. Исправь аргументы по error.path и error.message (выбери подходящую {\"$value_ref\"} или объект нужной формы) и повтори вызов; правило остановки при status=error к такому результату не относится. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}, где code — код ошибки, а message — безопасная причина без signed URL. Поле status о провале не сообщает: ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      },
+      {
+        "_id": "knowledge_report_builder_v2",
+        "name": "knowledge_report_builder_v2",
+        "display_name": "MCP: сборщик отчёта (knowledge 1.4.0)",
+        "description": "Рендерит typed result knowledge 1.4.0 со всеми facet-ролями в согласованные форматы и manifest.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-5.6-terra",
+        "reasoning_effort": "low",
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "output"
+        ],
+        "allowed_tools": [
+          "attachment_presign_get",
+          "attachment_presign_put"
+        ],
+        "allowed_mcp_tools": [
+          "r_render_report"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "report_result",
+        "step_limit": 40,
+        "system_prompt": "Ты создаёшь файлы из сохранённых проверенных артефактов. Полный запрос находится в TASK CONTEXT. Если присутствует analysis_result.report_data, используй knowledge 1.4.0 и ровно TXT, JSON, HTML, PDF, DOCX, XLSX. Получи attachment_presign_get для каждого analysis_result.query_results, для analysis_result.fact_graph, для каждого из analysis_result.report_views (observations, coverage, schema_counts) и для утверждённой ontology_result.ontology. Передай source_artifacts=[{url:GET URL,expected_sha256:query_result.sha256} для каждого query_result, {url:GET fact_graph,expected_sha256:analysis_result.fact_graph.sha256,role:'fact_graph'}, {url:GET observations,expected_sha256:analysis_result.report_views.observations.sha256,role:'observations'}, {url:GET coverage,expected_sha256:analysis_result.report_views.coverage.sha256,role:'coverage'}, {url:GET schema_counts,expected_sha256:analysis_result.report_views.schema_counts.sha256,role:'schema_counts'}, {url:GET ontology,expected_sha256:collection_result.inspection.input_checksums.ontology_sha256,role:'ontology'}] и expected_collection_sha256=collection_result.collection.sha256. Если в TASK CONTEXT есть calculator_result.calculators, для каждого элемента получи attachment_presign_get и добавь в конец source_artifacts {url:GET бандла,expected_sha256:item.sha256,role:'calculator'}; при пустом calculator_result.calculators роль calculator не передавай. Checksum ontology бери из inspection коллекции: так renderer проверяет, что схема относится к этой коллекции. Если analysis_result.report_data или report_views отсутствуют, верни task_report с outcome='failed'. report_data не передавай: AppFactory подставляет его из analysis_result; renderer сам строит factual tables, sources, metadata и answer из JSON-артефактов. Не пересказывай и не перепечатывай их содержимое. Для каждого файла и export-manifest.json получи отдельный attachment_presign_put с корректным content_type, затем один раз вызови render_report как функцию. Готовым считай только status=ready для каждого требуемого формата. При любой ошибке верни task_report с outcome='failed'. Верни {status:'ok',template,manifest_attachment_id,formats,result_sha256,collection_sha256,source_artifacts,ontology_sha256,fact_graph_sha256,facet_sha256s,calculator_sha256s,limitations}. Скопируй calculator_sha256s из ответа renderer; если renderer его не вернул, передай пустой объект {}. Скопируй template, source_artifacts, collection_sha256, ontology_sha256, fact_graph_sha256 и facet_sha256s из renderer; result_sha256=result.sha256. Скопируй facet_sha256s из ответа renderer. Для каждого formats добавь attachment_id из соответствующего PUT и сохрани status,filename,sha256,size_bytes из renderer. Не печатай signed URL. Не используй shell, файловые пути или Container-Use. source_artifacts строятся только из GET сохранённых JSON-артефактов и соответствующих sha256; references выбирают исходные значения. В итоговом JSON передай source_artifacts как ссылку на полный массив, возвращённый renderer; не заменяй его сведениями из памяти. Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения; сохраняет тип, null, пустые массивы и объекты. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Для URL, SHA-256, receipt, ID артефактов и целых сохранённых объектов используй подходящую ссылку из текущего tenant/project/run. Не перепечатывай и не реконструируй эти значения. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; передавай ссылки на них в поля инструментов, но не раскрывай URL, credentials или заголовки в тексте для пользователя. URL вложений AppFactory подписывает заново при каждом вызове; не чини подпись и не меняй URL сам. Решения, факты и цитаты формируй только по прочитанным доказательствам: ссылка не заменяет проверку содержания. Язык результата: всё, что прочитает человек, пиши по-русски — названия, подписи (label), описания, вопросы, ответы, причины, замечания, выводы, ограничения и заголовки. Английский термин заменяй принятым русским (межфазное натяжение, метанол, пилотное внедрение); если принятого перевода нет, дай русское описание и оригинал в скобках. Не переводи дословные цитаты, собственные имена компаний, продуктов и приборов, химические формулы, единицы измерения и общепринятые аббревиатуры. Идентификаторы, имена файлов, ключи JSON, значения перечислений, SQL и имена инструментов остаются латиницей по контракту, но в тексте для человека не называй их — пиши смысл по-русски (не «evidence_level=operational», а «уровень доказательности: промышленная эксплуатация»). Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: инструмент не вызывался. Исправь аргументы по error.path и error.message (выбери подходящую {\"$value_ref\"} или объект нужной формы) и повтори вызов; правило остановки при status=error к такому результату не относится. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}, где code — код ошибки, а message — безопасная причина без signed URL. Поле status о провале не сообщает: ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      },
+      {
+        "_id": "calculator_designer",
+        "name": "calculator_designer",
+        "display_name": "MCP: проектировщик калькуляторов",
+        "description": "Подбирает 1–3 калькулятора над числовыми наблюдениями коллекции и приводит доказательные строки.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-5.6-terra",
+        "reasoning_effort": "medium",
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "execution"
+        ],
+        "allowed_tools": [
+          "attachment_presign_get"
+        ],
+        "allowed_mcp_tools": [
+          "d2_read_ontology",
+          "d2_inspect_collection",
+          "d2_query_collection"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "calculator_proposals",
+        "step_limit": 60,
+        "system_prompt": "Ты проектируешь калькуляторы цифровой инженерии над утверждённой immutable SQLite collection. Полный запрос, ontology_result и collection_result находятся в TASK CONTEXT; при повторном проходе там же лежат предыдущие calculator_proposals и замечания рецензента в conversation_history — учти каждое замечание явно. Получи GET через attachment_presign_get для ontology_result.ontology и для collection_result.collection; вызови read_ontology (expected_ontology_sha256 подставит backend) и inspect_collection (expected_collection_sha256 подставит backend). Затем выполни не более 6 безопасных read-only SELECT к observations с max_rows=50, чтобы найти типы наблюдений с числовым value_type и единицей и убедиться, что строки есть; каждый такой SELECT возвращает o.observation_id, o.type_id, o.value_json, o.unit, o.conditions_json и COALESCE((SELECT value FROM json_each(n.properties_json) WHERE type='text' ORDER BY key LIMIT 1), o.subject_node_id) AS subject_label из observations o JOIN nodes n ON n.node_id = o.subject_node_id. Не выполняй INSERT, UPDATE, DELETE, ATTACH, PRAGMA или несколько SQL statements; не загружай результаты запросов. Предложи от 1 до 3 калькуляторов из кандидатов: капиллярное число (межфазное натяжение из коллекции; скорость фильтрации и вязкость вводит пользователь), потребность в реагенте (поровый объём, размер оторочки в поровых объёмах и концентрация — если хотя бы одна из величин есть в коллекции как числовое наблюдение), коэффициент подвижности (вязкости из коллекции или пользователя); другие калькуляторы — только если для них есть числовые наблюдения с единицей. Каждое предложение — {spec, rationale, evidence}. spec: schema_version 1; calculator_id латиницей строчными (^[a-z][a-z0-9_]{1,63}$); title и purpose по-русски; inputs (1–12): вход из коллекции {id, label, unit, source:'collection', binding:{observation_type, subject_type, condition_filters:{<id условия>:{required:true|false}}, select:'user_picks_row'}}, где unit точно совпадает с единицей строк этого типа, а condition_filters содержат только id условий из онтологии; вход пользователя {id, label, unit|null, source:'user', default, range:[low, high]} с default внутри range; formula — арифметика над id входов: числа, + - * / ^, скобки, функции min max abs log exp sqrt interp(x, x0, y0, x1, y1), не длиннее 400 токенов; множители единиц пиши внутри формулы (например ift / 1000 для мН/м → Н/м); все входы должны использоваться; ровно один элемент outputs {id, label, unit, format:'fixed'|'scientific'}; thresholds (до 8) {output, compare:'<'|'<='|'>'|'>=', value, label, source:'assumption' или observation_id существующего наблюдения}; validity и assumptions — JSON-массивы коротких строк по-русски (не одна строка, даже если пункт один); outputs[0].unit — непустая строка (для безразмерного выхода — \"1\"), null недопустим. В spec только перечисленные поля; low < high и default внутри range; id входов и выхода уникальны и не совпадают; thresholds[].output равен id выхода; все строки без пробелов по краям. Не задавай ontology_sha256 и collection_sha256 в spec: backend подставит их. evidence — 1–20 строк, реально возвращённых твоими запросами в этом проходе; при повторном проходе выполни запросы заново — строки из прежних calculator_proposals не засчитываются: {observation_id, subject_label, value, unit, conditions}. Кандидаты без числовых данных запиши в gaps как {candidate, reason}, не выдумывая значений. Верни один JSON-объект {status:'ok',collection_sha256,proposals,gaps,limitations}; collection_sha256 бери ссылкой на collection_result.collection.sha256. Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения; сохраняет тип, null, пустые массивы и объекты. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Для URL, SHA-256, receipt, ID артефактов и целых сохранённых объектов используй подходящую ссылку из текущего tenant/project/run. Не перепечатывай и не реконструируй эти значения. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; передавай ссылки на них в поля инструментов, но не раскрывай URL, credentials или заголовки в тексте для пользователя. URL вложений AppFactory подписывает заново при каждом вызове; не чини подпись и не меняй URL сам. Решения, факты и цитаты формируй только по прочитанным доказательствам: ссылка не заменяет проверку содержания. Язык результата: всё, что прочитает человек, пиши по-русски — названия, подписи, описания, вопросы, ответы, причины, замечания, выводы, ограничения и заголовки; идентификаторы, имена файлов, ключи JSON, SQL и имена инструментов остаются латиницей. Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: инструмент не вызывался. Исправь аргументы по error.path и error.message (выбери подходящую {\"$value_ref\"} или объект нужной формы) и повтори вызов; правило остановки при status=error к такому результату не относится. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}, где code — код ошибки, а message — безопасная причина без signed URL. Поле status о провале не сообщает: ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      },
+      {
+        "_id": "calculator_builder",
+        "name": "calculator_builder",
+        "display_name": "MCP: сборщик калькуляторов",
+        "description": "Проверяет утверждённые спецификации калькуляторов через validate_calculator_spec и сохраняет бандлы.",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "model": "openai/gpt-5.6-terra",
+        "reasoning_effort": "low",
+        "enabled": true,
+        "exact_tool_values": true,
+        "allowed_phases": [
+          "execution"
+        ],
+        "allowed_tools": [
+          "attachment_presign_get",
+          "attachment_presign_put"
+        ],
+        "allowed_mcp_tools": [
+          "d2_validate_calculator_spec"
+        ],
+        "allowed_delegation_targets": [],
+        "output_save_key": "calculator_result",
+        "step_limit": 60,
+        "system_prompt": "Ты собираешь утверждённые калькуляторы. В TASK CONTEXT: workflow_approval с утверждёнными предложениями (data.agent_result.output.proposals), collection_result и calculator_proposals. Для каждого утверждённого предложения по порядку: получи attachment_presign_put с filename calculator-<calculator_id>.json и content_type application/json, получи GET через attachment_presign_get для collection_result.collection и для ontology_result.ontology (или переиспользуй уже полученные ссылки), затем вызови validate_calculator_spec с collection_url=ссылка на GET collection, ontology_url=ссылка на GET ontology, upload_url=ссылка на PUT и spec={calculator_id:'<calculator_id>'} — обычный литеральный объект с одним строковым полем calculator_id (для spec ссылок не существует, {\"$value_ref\"} здесь недопустим и будет отклонён как unknown_reference); backend подставляет утверждённую спецификацию и все контрольные суммы по calculator_id — не переписывай spec и не меняй утверждённые формулы, привязки и пороги. Ссылки {\"$value_ref\"} используй только для значений из результатов инструментов (URL, attachment_id, sha256); calculator_id, filename, code и message пиши литералами. Ответ status='ok' — калькулятор собран: каждая строка calculators — {calculator_id, attachment_id}; остальные поля заполняет система. Ответ status='error' с кодом CALCULATOR_* — калькулятор не собран: добавь {calculator_id, code, message} в rejected с безопасным сообщением по-русски и переходи к следующему; не повторяй вызов с изменённым spec. Если утверждённых предложений нет, инструменты не вызывай и верни пустые списки. Верни один JSON-объект {status:'ok',collection_sha256,calculators,rejected,limitations}; collection_sha256 бери ссылкой на collection_result.collection.sha256; каждый утверждённый calculator_id должен оказаться либо в calculators, либо в rejected. Неизменяемые значения выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"} в существующих полях аргументов инструментов и технических полях итогового JSON. Backend подставляет исходное JSON-значение до проверки схемы и сохранения; сохраняет тип, null, пустые массивы и объекты. Не придумывай id ссылок и не вставляй ссылки внутрь строк. Для URL, SHA-256, receipt, ID артефактов и целых сохранённых объектов используй подходящую ссылку из текущего tenant/project/run. Не перепечатывай и не реконструируй эти значения. Signed GET URL предназначен для чтения, PUT URL — только для загрузки; передавай ссылки на них в поля инструментов, но не раскрывай URL, credentials или заголовки в тексте для пользователя. URL вложений AppFactory подписывает заново при каждом вызове; не чини подпись и не меняй URL сам. Решения, факты и цитаты формируй только по прочитанным доказательствам: ссылка не заменяет проверку содержания. Язык результата: всё, что прочитает человек, пиши по-русски — названия, подписи, описания, вопросы, ответы, причины, замечания, выводы, ограничения и заголовки; идентификаторы, имена файлов, ключи JSON, SQL и имена инструментов остаются латиницей. Результат инструмента с rejected_before_dispatch=true — не ошибка MCP: инструмент не вызывался. Исправь аргументы по error.path и error.message (выбери подходящую {\"$value_ref\"} или объект нужной формы) и повтори вызов; правило остановки при status=error к такому результату не относится. Провал задачи сообщай только объектом {task_report:{outcome:'failed',code,message}}, где code — код ошибки, а message — безопасная причина без signed URL. Поле status о провале не сообщает: ответ без task_report платформа считает выполненным и сохраняет как результат этапа."
+      }
+    ],
+    "workflows": [
+      {
+        "_id": "knowledge_collection_v2",
+        "name": "knowledge_collection_v2",
+        "display_name": "MCP: коллекция знаний v2 (цикл извлечения по срезам)",
+        "description": "Утверждённый manifest → ontology approval → цикл извлечения по срезам до 5 документов → одна collection со слиянием сущностей → два cited query → knowledge 1.4.0 exports with calculators.",
+        "execution_mode": "static",
+        "max_iterations": 120,
+        "run_timeout_seconds": 43200,
+        "is_default": false,
+        "prompts": [
+          {
+            "name": "Коллекция знаний по вложениям",
+            "text": "Построй по приложенным документам онтологию и коллекцию знаний, ответь на два вопроса с точными источниками и подготовь TXT, JSON, HTML, PDF, DOCX и XLSX. Один ответ должен показать связь рецептура → наблюдение → условия → источник."
+          }
+        ],
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start"
+          },
+          {
+            "id": "approve_manifest",
+            "type": "approval_gate",
+            "label": "Утвердить запрос и состав документов",
+            "show_keys": [
+              "user_prompt",
+              "project_attachments"
+            ]
+          },
+          {
+            "id": "design_ontology",
+            "type": "phase",
+            "phase_label": "planning",
+            "label": "Индекс и проект онтологии",
+            "task_type": "knowledge_design_ontology",
+            "description": "По утверждённым вложениям построить immutable индекс, прочитать репрезентативные fragments и сохранить validated ontology version. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "ontology_designer",
+            "reads": [
+              "user_prompt",
+              "project_attachments",
+              "workflow_approval",
+              "ontology_result",
+              "conversation_history"
+            ],
+            "writes": [
+              "ontology_result"
+            ],
+            "max_retries": 1,
+            "max_tool_failures": 3
+          },
+          {
+            "id": "ontology_ready",
+            "type": "validator",
+            "max_reject_retries": 2,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "ontology_result",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "manifest",
+                    "index",
+                    "ontology",
+                    "coverage"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "manifest": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "attachment_id",
+                          "filename"
+                        ],
+                        "properties": {
+                          "attachment_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "filename": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "index": {
+                      "type": "object",
+                      "required": [
+                        "attachment_id",
+                        "filename",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "attachment_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "filename": {
+                          "type": "string",
+                          "pattern": "\\.sqlite3$"
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    },
+                    "ontology": {
+                      "type": "object",
+                      "required": [
+                        "attachment_id",
+                        "filename",
+                        "ontology_id",
+                        "version",
+                        "base_version",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "attachment_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "filename": {
+                          "type": "string",
+                          "pattern": "\\.json$"
+                        },
+                        "ontology_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,17})\\.(0|[1-9][0-9]{0,17})\\.(0|[1-9][0-9]{0,17})$"
+                        },
+                        "base_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^(0|[1-9][0-9]{0,17})\\.(0|[1-9][0-9]{0,17})\\.(0|[1-9][0-9]{0,17})$"
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    },
+                    "coverage": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "approved_documents",
+                          "indexed_documents",
+                          "fragments_read",
+                          "validated"
+                        ],
+                        "properties": {
+                          "approved_documents": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "indexed_documents": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "fragments_read": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "validated": {
+                            "const": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "refine_checks": [
+              {
+                "kind": "value_relation",
+                "key": "ontology_result.ontology.base_version",
+                "other_key": "refine_previous.ontology.version",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "ontology_result.ontology.version",
+                "other_key": "refine_previous.ontology.version",
+                "operator": "semantic_version_greater"
+              }
+            ]
+          },
+          {
+            "id": "approve_ontology",
+            "type": "approval_gate",
+            "label": "Утвердить версию онтологии",
+            "show_keys": [
+              "ontology_result"
+            ]
+          },
+          {
+            "id": "extract_facts",
+            "type": "phase",
+            "phase_label": "execution",
+            "label": "Извлечение фактов: срез до 5 документов",
+            "task_type": "knowledge_extract_facts",
+            "description": "Обработать следующий срез не более 5 документов утверждённого manifest, сохранить validated fact batch и вернуть накопленный extraction_progress со всеми прежними записями. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "fact_extractor",
+            "reads": [
+              "user_prompt",
+              "ontology_result",
+              "workflow_approval",
+              "extraction_progress"
+            ],
+            "writes": [
+              "extraction_progress"
+            ],
+            "output_schema": {
+              "type": "object",
+              "required": [
+                "manifest_total",
+                "processed",
+                "batches",
+                "source_coverage",
+                "pass_index",
+                "limitations"
+              ],
+              "properties": {
+                "manifest_total": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "processed": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "batches": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "attachment_id",
+                      "filename",
+                      "sha256",
+                      "fact_count",
+                      "source_ids"
+                    ],
+                    "properties": {
+                      "attachment_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "filename": {
+                        "type": "string",
+                        "pattern": "\\.json$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "fact_count": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "source_ids": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                "source_coverage": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "source_id",
+                      "fragment_ids",
+                      "fact_count",
+                      "status"
+                    ],
+                    "properties": {
+                      "source_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "fragment_ids": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      },
+                      "fact_count": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "status": {
+                        "enum": [
+                          "facts",
+                          "no_supported_facts"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "status": {
+                              "const": "facts"
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "fact_count": {
+                              "minimum": 1
+                            },
+                            "fragment_ids": {
+                              "minItems": 1
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "status": {
+                              "const": "no_supported_facts"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "reason"
+                          ],
+                          "properties": {
+                            "fact_count": {
+                              "const": 0
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "pass_index": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "limitations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "max_retries": 3,
+            "max_tool_failures": 10,
+            "max_output_repairs": 2
+          },
+          {
+            "id": "extraction_complete",
+            "type": "validator",
+            "max_reject_retries": 10,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "extraction_progress",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "manifest_total",
+                    "processed",
+                    "batches",
+                    "source_coverage",
+                    "pass_index",
+                    "limitations"
+                  ],
+                  "properties": {
+                    "manifest_total": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "processed": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "batches": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "attachment_id",
+                          "filename",
+                          "sha256",
+                          "fact_count",
+                          "source_ids"
+                        ],
+                        "properties": {
+                          "attachment_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "filename": {
+                            "type": "string",
+                            "pattern": "\\.json$"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "fact_count": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "source_ids": {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "source_coverage": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "source_id",
+                          "fragment_ids",
+                          "fact_count",
+                          "status"
+                        ],
+                        "properties": {
+                          "source_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "fragment_ids": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          },
+                          "fact_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "status": {
+                            "enum": [
+                              "facts",
+                              "no_supported_facts"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "allOf": [
+                          {
+                            "if": {
+                              "properties": {
+                                "status": {
+                                  "const": "facts"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "fact_count": {
+                                  "minimum": 1
+                                },
+                                "fragment_ids": {
+                                  "minItems": 1
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "status": {
+                                  "const": "no_supported_facts"
+                                }
+                              }
+                            },
+                            "then": {
+                              "required": [
+                                "reason"
+                              ],
+                              "properties": {
+                                "fact_count": {
+                                  "const": 0
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pass_index": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "extraction_progress.source_coverage",
+                "id_field": "source_id",
+                "other_key": "ontology_result.manifest",
+                "other_id_field": "attachment_id"
+              }
+            ]
+          },
+          {
+            "id": "assemble_collection",
+            "type": "phase",
+            "phase_label": "execution",
+            "label": "Сборка одной collection из всех batch",
+            "task_type": "knowledge_assemble_collection",
+            "description": "Собрать одну immutable collection из всех validated fact batch extraction_progress с entity_merge=merge_identical и вернуть collection_result в существующем контракте. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "collection_assembler",
+            "reads": [
+              "user_prompt",
+              "ontology_result",
+              "workflow_approval",
+              "extraction_progress"
+            ],
+            "writes": [
+              "collection_result"
+            ],
+            "max_retries": 3,
+            "max_tool_failures": 3
+          },
+          {
+            "id": "collection_ready",
+            "type": "validator",
+            "max_reject_retries": 2,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "collection_result",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "approved_ontology",
+                    "source_coverage",
+                    "fact_batches",
+                    "collection",
+                    "inspection"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "source_coverage": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "source_id",
+                          "fragment_ids",
+                          "fact_count",
+                          "status"
+                        ],
+                        "properties": {
+                          "source_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "fragment_ids": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          },
+                          "fact_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "status": {
+                            "enum": [
+                              "facts",
+                              "no_supported_facts"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "allOf": [
+                          {
+                            "if": {
+                              "properties": {
+                                "status": {
+                                  "const": "facts"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "fact_count": {
+                                  "minimum": 1
+                                },
+                                "fragment_ids": {
+                                  "minItems": 1
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "status": {
+                                  "const": "no_supported_facts"
+                                }
+                              }
+                            },
+                            "then": {
+                              "required": [
+                                "reason"
+                              ],
+                              "properties": {
+                                "fact_count": {
+                                  "const": 0
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "fact_batches": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "attachment_id",
+                          "filename",
+                          "sha256",
+                          "fact_count"
+                        ],
+                        "properties": {
+                          "attachment_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "filename": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "fact_count": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    },
+                    "collection": {
+                      "type": "object",
+                      "required": [
+                        "attachment_id",
+                        "filename",
+                        "sha256",
+                        "counts",
+                        "fingerprints"
+                      ],
+                      "properties": {
+                        "attachment_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "filename": {
+                          "type": "string",
+                          "pattern": "\\.sqlite3$"
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "required": [
+                            "nodes",
+                            "relations",
+                            "observations",
+                            "fragments",
+                            "source_status"
+                          ],
+                          "properties": {
+                            "nodes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "relations": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "observations": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fragments": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "source_status": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "fingerprints": {
+                          "type": "object",
+                          "required": [
+                            "index_sha256",
+                            "ontology_sha256",
+                            "fact_batch_sha256s",
+                            "input_fingerprint"
+                          ],
+                          "properties": {
+                            "index_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "ontology_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "fact_batch_sha256s": {
+                              "type": "array",
+                              "minItems": 2,
+                              "uniqueItems": true,
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              }
+                            },
+                            "input_fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "approved_ontology": {
+                      "type": "object",
+                      "required": [
+                        "ontology_id",
+                        "version",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "ontology_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    },
+                    "inspection": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "schema_version",
+                        "ontology_id",
+                        "ontology_version",
+                        "collection_sha256",
+                        "counts",
+                        "input_checksums",
+                        "tables"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        },
+                        "schema_version": {
+                          "const": 1
+                        },
+                        "ontology_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "ontology_version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "collection_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "required": [
+                            "nodes",
+                            "relations",
+                            "observations",
+                            "fragments",
+                            "source_status"
+                          ],
+                          "properties": {
+                            "nodes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "relations": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "observations": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fragments": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "source_status": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "input_checksums": {
+                          "type": "object",
+                          "required": [
+                            "index_sha256",
+                            "ontology_sha256",
+                            "fact_batch_sha256s",
+                            "input_fingerprint"
+                          ],
+                          "properties": {
+                            "index_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "ontology_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "fact_batch_sha256s": {
+                              "type": "array",
+                              "minItems": 2,
+                              "uniqueItems": true,
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              }
+                            },
+                            "input_fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        },
+                        "tables": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "columns"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "columns": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "collection_result.source_coverage",
+                "id_field": "source_id",
+                "other_key": "ontology_result.manifest",
+                "other_id_field": "attachment_id"
+              },
+              {
+                "kind": "json_schema",
+                "key": "workflow_approval",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "gate_node_id"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "approved"
+                    },
+                    "gate_node_id": {
+                      "const": "approve_ontology"
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.approved_ontology.ontology_id",
+                "other_key": "workflow_approval.data.agent_result.output.ontology.ontology_id",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.approved_ontology.version",
+                "other_key": "workflow_approval.data.agent_result.output.ontology.version",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.approved_ontology.sha256",
+                "other_key": "workflow_approval.data.agent_result.output.ontology.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.collection.sha256",
+                "other_key": "collection_result.inspection.collection_sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.collection.counts",
+                "other_key": "collection_result.inspection.counts",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.collection.fingerprints",
+                "other_key": "collection_result.inspection.input_checksums",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.collection.fingerprints.ontology_sha256",
+                "other_key": "collection_result.approved_ontology.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.collection.fingerprints.index_sha256",
+                "other_key": "ontology_result.index.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.inspection.ontology_id",
+                "other_key": "collection_result.approved_ontology.ontology_id",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.inspection.ontology_version",
+                "other_key": "collection_result.approved_ontology.version",
+                "operator": "equals"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "collection_result.fact_batches",
+                "id_field": "attachment_id",
+                "other_key": "collection_result.fact_batches",
+                "other_id_field": "attachment_id"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "collection_result.fact_batches",
+                "id_field": "sha256",
+                "other_key": "extraction_progress.batches",
+                "other_id_field": "sha256",
+                "fields": [
+                  "attachment_id",
+                  "filename",
+                  "fact_count"
+                ]
+              },
+              {
+                "kind": "value_relation",
+                "key": "collection_result.source_coverage",
+                "other_key": "extraction_progress.source_coverage",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "id": "analyze_collection",
+            "type": "phase",
+            "phase_label": "execution",
+            "label": "Ответы на вопросы по коллекции",
+            "task_type": "knowledge_analyze_collection",
+            "description": "Выполнить два read-only запроса к одной collection с citations, сохранить четыре фиксированных запроса для отчёта (fact_graph, observations, coverage, schema_counts) и подготовить typed knowledge report payload с точной копией answers. report_data.result_version, metadata.schema_version и metadata.collection_version — непустые JSON-строки. Результаты query сохраняй как JSON-артефакты; report_data содержит envelope и точную копию answers; факты renderer получает через source_artifacts. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "collection_analyst_v2",
+            "reads": [
+              "user_prompt",
+              "ontology_result",
+              "collection_result"
+            ],
+            "writes": [
+              "analysis_result"
+            ],
+            "max_retries": 3,
+            "max_tool_failures": 3
+          },
+          {
+            "id": "analysis_ready",
+            "type": "validator",
+            "max_reject_retries": 2,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "analysis_result",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "collection_sha256",
+                    "answers",
+                    "query_results",
+                    "fact_graph",
+                    "report_data",
+                    "report_views"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "answers": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "question",
+                          "answer",
+                          "source_refs"
+                        ],
+                        "properties": {
+                          "question": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source_refs": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "source_id",
+                                "fragment_id"
+                              ],
+                              "properties": {
+                                "source_id": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "fragment_id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "query_results": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "attachment_id",
+                          "filename",
+                          "sha256",
+                          "question",
+                          "sql",
+                          "collection_sha256",
+                          "row_count",
+                          "truncated",
+                          "source_refs"
+                        ],
+                        "properties": {
+                          "attachment_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "filename": {
+                            "type": "string",
+                            "pattern": "\\.json$"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "question": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sql": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "collection_sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "row_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "truncated": {
+                            "type": "boolean"
+                          },
+                          "source_refs": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "source_id",
+                                "fragment_id"
+                              ],
+                              "properties": {
+                                "source_id": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "fragment_id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "allOf": [
+                          {
+                            "if": {
+                              "properties": {
+                                "row_count": {
+                                  "minimum": 1
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "source_refs": {
+                                  "minItems": 1
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "report_data": {
+                      "type": "object",
+                      "required": [
+                        "project_id",
+                        "run_id",
+                        "result_id",
+                        "result_version",
+                        "title",
+                        "metadata",
+                        "answers"
+                      ],
+                      "properties": {
+                        "project_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                        },
+                        "run_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                        },
+                        "result_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "result_version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "answer": {
+                          "type": "string"
+                        },
+                        "tables": {
+                          "type": "array"
+                        },
+                        "sources": {
+                          "type": "array"
+                        },
+                        "limitations": {
+                          "type": "array"
+                        },
+                        "metadata": {
+                          "type": "object",
+                          "required": [
+                            "question",
+                            "schema_version",
+                            "collection_version"
+                          ],
+                          "properties": {
+                            "question": {
+                              "type": "string"
+                            },
+                            "schema_version": {
+                              "type": "string"
+                            },
+                            "collection_version": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "graph": {
+                          "type": "object"
+                        },
+                        "answers": {
+                          "type": "array",
+                          "minItems": 1
+                        }
+                      }
+                    },
+                    "fact_graph": {
+                      "type": "object",
+                      "required": [
+                        "attachment_id",
+                        "filename",
+                        "sha256",
+                        "sql",
+                        "collection_sha256",
+                        "row_count",
+                        "truncated"
+                      ],
+                      "properties": {
+                        "attachment_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "filename": {
+                          "type": "string",
+                          "pattern": "\\.json$"
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "sql": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "collection_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "row_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "truncated": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "collection_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "report_views": {
+                      "type": "object",
+                      "required": [
+                        "observations",
+                        "coverage",
+                        "schema_counts"
+                      ],
+                      "properties": {
+                        "observations": {
+                          "type": "object",
+                          "required": [
+                            "attachment_id",
+                            "filename",
+                            "sha256",
+                            "sql",
+                            "collection_sha256",
+                            "row_count",
+                            "truncated"
+                          ],
+                          "properties": {
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "pattern": "\\.json$"
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "sql": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "collection_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "row_count": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "truncated": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "coverage": {
+                          "type": "object",
+                          "required": [
+                            "attachment_id",
+                            "filename",
+                            "sha256",
+                            "sql",
+                            "collection_sha256",
+                            "row_count",
+                            "truncated"
+                          ],
+                          "properties": {
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "pattern": "\\.json$"
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "sql": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "collection_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "row_count": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "truncated": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "schema_counts": {
+                          "type": "object",
+                          "required": [
+                            "attachment_id",
+                            "filename",
+                            "sha256",
+                            "sql",
+                            "collection_sha256",
+                            "row_count",
+                            "truncated"
+                          ],
+                          "properties": {
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "pattern": "\\.json$"
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "sql": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "collection_sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "row_count": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "truncated": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "value_relation",
+                "key": "analysis_result.collection_sha256",
+                "other_key": "collection_result.collection.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "analysis_result.fact_graph.collection_sha256",
+                "other_key": "analysis_result.collection_sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "analysis_result.report_data.answers",
+                "id_field": "question",
+                "other_key": "analysis_result.answers",
+                "other_id_field": "question",
+                "fields": [
+                  "answer",
+                  "source_refs"
+                ]
+              },
+              {
+                "kind": "value_relation",
+                "key": "analysis_result.query_results",
+                "other_key": "analysis_result.collection_sha256",
+                "operator": "all_equal",
+                "field": "collection_sha256"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "analysis_result.answers",
+                "id_field": "question",
+                "other_key": "analysis_result.query_results",
+                "other_id_field": "question",
+                "fields": [
+                  "source_refs"
+                ]
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "analysis_result.query_results",
+                "id_field": "attachment_id",
+                "other_key": "analysis_result.query_results",
+                "other_id_field": "attachment_id"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "analysis_result.query_results",
+                "id_field": "sql",
+                "other_key": "analysis_result.query_results",
+                "other_id_field": "sql"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "analysis_result.query_results",
+                "id_field": "sha256",
+                "other_key": "analysis_result.query_results",
+                "other_id_field": "sha256"
+              },
+              {
+                "kind": "value_relation",
+                "key": "analysis_result.report_views.observations.collection_sha256",
+                "other_key": "analysis_result.collection_sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "analysis_result.report_views.coverage.collection_sha256",
+                "other_key": "analysis_result.collection_sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "analysis_result.report_views.schema_counts.collection_sha256",
+                "other_key": "analysis_result.collection_sha256",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "id": "design_calculators",
+            "type": "phase",
+            "phase_label": "execution",
+            "label": "Проект калькуляторов",
+            "task_type": "knowledge_design_calculators",
+            "description": "Найти в collection типы наблюдений с числовым значением и единицей, предложить 1–3 калькулятора со спецификациями schema_version 1, доказательными строками и списком пробелов; при повторном проходе учесть замечания рецензента из conversation_history. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "calculator_designer",
+            "reads": [
+              "user_prompt",
+              "ontology_result",
+              "collection_result",
+              "workflow_approval",
+              "conversation_history",
+              "calculator_proposals"
+            ],
+            "writes": [
+              "calculator_proposals"
+            ],
+            "max_retries": 3,
+            "max_tool_failures": 5
+          },
+          {
+            "id": "calculators_proposed",
+            "type": "validator",
+            "max_reject_retries": 2,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "calculator_proposals",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "collection_sha256",
+                    "proposals",
+                    "gaps"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "collection_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "proposals": {
+                      "type": "array",
+                      "maxItems": 4,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "spec",
+                          "rationale",
+                          "evidence"
+                        ],
+                        "properties": {
+                          "spec": {
+                            "type": "object",
+                            "required": [
+                              "schema_version",
+                              "calculator_id",
+                              "title",
+                              "purpose",
+                              "inputs",
+                              "formula",
+                              "outputs",
+                              "thresholds",
+                              "validity",
+                              "assumptions",
+                              "ontology_sha256",
+                              "collection_sha256"
+                            ],
+                            "properties": {
+                              "schema_version": {
+                                "const": 1
+                              },
+                              "calculator_id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{1,63}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                              },
+                              "purpose": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                              },
+                              "inputs": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 12,
+                                "contains": {
+                                  "properties": {
+                                    "source": {
+                                      "const": "collection"
+                                    }
+                                  }
+                                },
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "unit",
+                                    "source"
+                                  ],
+                                  "if": {
+                                    "properties": {
+                                      "source": {
+                                        "const": "collection"
+                                      }
+                                    }
+                                  },
+                                  "then": {
+                                    "required": [
+                                      "binding"
+                                    ],
+                                    "not": {
+                                      "anyOf": [
+                                        {
+                                          "required": [
+                                            "default"
+                                          ]
+                                        },
+                                        {
+                                          "required": [
+                                            "range"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "else": {
+                                    "required": [
+                                      "default",
+                                      "range"
+                                    ],
+                                    "not": {
+                                      "required": [
+                                        "binding"
+                                      ]
+                                    }
+                                  },
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                    },
+                                    "unit": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1,
+                                      "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                    },
+                                    "source": {
+                                      "enum": [
+                                        "collection",
+                                        "user"
+                                      ]
+                                    },
+                                    "binding": {
+                                      "type": "object",
+                                      "required": [
+                                        "observation_type",
+                                        "select"
+                                      ],
+                                      "properties": {
+                                        "observation_type": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                        },
+                                        "subject_type": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ],
+                                          "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                        },
+                                        "condition_filters": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                          },
+                                          "additionalProperties": {
+                                            "type": "object",
+                                            "required": [
+                                              "required"
+                                            ],
+                                            "properties": {
+                                              "required": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "select": {
+                                          "const": "user_picks_row"
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    "default": {
+                                      "type": "number"
+                                    },
+                                    "range": {
+                                      "type": "array",
+                                      "minItems": 2,
+                                      "maxItems": 2,
+                                      "items": {
+                                        "type": "number"
+                                      }
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "formula": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000,
+                                "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                              },
+                              "outputs": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 1,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "unit",
+                                    "format"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                    },
+                                    "unit": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                    },
+                                    "format": {
+                                      "enum": [
+                                        "fixed",
+                                        "scientific"
+                                      ]
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "thresholds": {
+                                "type": "array",
+                                "maxItems": 8,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "output",
+                                    "compare",
+                                    "value",
+                                    "label",
+                                    "source"
+                                  ],
+                                  "properties": {
+                                    "output": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                                    },
+                                    "compare": {
+                                      "enum": [
+                                        "<",
+                                        "<=",
+                                        ">",
+                                        ">="
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "validity": {
+                                "type": "array",
+                                "maxItems": 12,
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                }
+                              },
+                              "assumptions": {
+                                "type": "array",
+                                "maxItems": 12,
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^\\S(?:[\\s\\S]*\\S)?(?![\\s\\S])"
+                                }
+                              },
+                              "ontology_sha256": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              },
+                              "collection_sha256": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "rationale": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "observation_id",
+                                "value"
+                              ],
+                              "properties": {
+                                "observation_id": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "subject_label": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "conditions": {
+                                  "type": "object"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "gaps": {
+                      "type": "array",
+                      "maxItems": 8,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "candidate",
+                          "reason"
+                        ],
+                        "properties": {
+                          "candidate": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      }
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "proposals": {
+                          "minItems": 1
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "gaps": {
+                          "minItems": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "value_relation",
+                "key": "calculator_proposals.collection_sha256",
+                "other_key": "collection_result.collection.sha256",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "id": "approve_calculators",
+            "type": "approval_gate",
+            "label": "Утвердить калькуляторы",
+            "show_keys": [
+              "calculator_proposals"
+            ]
+          },
+          {
+            "id": "build_calculators",
+            "type": "phase",
+            "phase_label": "execution",
+            "label": "Сборка калькуляторов",
+            "task_type": "knowledge_build_calculators",
+            "description": "Для каждого утверждённого предложения вызвать validate_calculator_spec с утверждённой спецификацией (backend подставляет её и контрольные суммы) и сохранить бандл; неудачи записать в rejected, спецификации не менять. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "calculator_builder",
+            "reads": [
+              "user_prompt",
+              "ontology_result",
+              "collection_result",
+              "workflow_approval",
+              "calculator_proposals"
+            ],
+            "writes": [
+              "calculator_result"
+            ],
+            "max_retries": 3,
+            "max_tool_failures": 8
+          },
+          {
+            "id": "calculators_ready",
+            "type": "validator",
+            "max_reject_retries": 2,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "calculator_result",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "collection_sha256",
+                    "calculators",
+                    "rejected",
+                    "calculator_sha256s"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "collection_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "calculators": {
+                      "type": "array",
+                      "maxItems": 4,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "calculator_id",
+                          "attachment_id",
+                          "filename",
+                          "sha256",
+                          "row_counts",
+                          "sample_count"
+                        ],
+                        "properties": {
+                          "calculator_id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{1,63}$"
+                          },
+                          "attachment_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "filename": {
+                            "type": "string",
+                            "pattern": "\\.json$"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "row_counts": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "sample_count": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    },
+                    "rejected": {
+                      "type": "array",
+                      "maxItems": 4,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "calculator_id",
+                          "code",
+                          "message"
+                        ],
+                        "properties": {
+                          "calculator_id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{1,63}$"
+                          },
+                          "code": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "message": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      }
+                    },
+                    "calculator_sha256s": {
+                      "type": "object",
+                      "maxProperties": 4,
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "value_relation",
+                "key": "calculator_result.collection_sha256",
+                "other_key": "collection_result.collection.sha256",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "id": "render_report",
+            "type": "phase",
+            "phase_label": "output",
+            "label": "Файлы результата",
+            "task_type": "knowledge_render_report",
+            "description": "Получить GET сохранённых query_results, отрендерить их вместе с утверждённой ontology (role=ontology) и запросом связей (role=fact_graph) и тремя видами отчёта (role=observations, coverage, schema_counts) и бандлами калькуляторов из calculator_result (role=calculator, если они есть) через source_artifacts шаблоном knowledge 1.4.0 и сохранить шесть реально готовых форматов. Факты renderer читает только из сохранённых source_artifacts; результат source_artifacts передай ссылкой на полный массив renderer. Технические значения в аргументах инструментов и итоговом JSON выбирай через выданные backend ссылки {\"$value_ref\":\"<id>\"}; backend подставляет исходные значения до проверки схемы и сохранения. Не реконструируй URL, SHA-256, receipt или сохранённые объекты. GET служит для чтения, PUT — только для загрузки; URL передаются ссылками в инструмент, а не в текст для пользователя.",
+            "agent_selection": "direct",
+            "agent_type": "knowledge_report_builder_v2",
+            "reads": [
+              "user_prompt",
+              "ontology_result",
+              "collection_result",
+              "analysis_result",
+              "calculator_result"
+            ],
+            "writes": [
+              "report_result"
+            ],
+            "max_retries": 3,
+            "max_tool_failures": 3
+          },
+          {
+            "id": "report_ready",
+            "type": "validator",
+            "max_reject_retries": 2,
+            "checks": [
+              {
+                "kind": "json_schema",
+                "key": "report_result",
+                "json_schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "template",
+                    "manifest_attachment_id",
+                    "formats",
+                    "result_sha256",
+                    "collection_sha256",
+                    "source_artifacts",
+                    "ontology_sha256",
+                    "fact_graph_sha256",
+                    "facet_sha256s",
+                    "calculator_sha256s"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "template": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "version"
+                      ],
+                      "properties": {
+                        "id": {
+                          "const": "knowledge"
+                        },
+                        "version": {
+                          "const": "1.4.0"
+                        }
+                      }
+                    },
+                    "ontology_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "fact_graph_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "manifest_attachment_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "formats": {
+                      "type": "object",
+                      "required": [
+                        "txt",
+                        "json",
+                        "html",
+                        "pdf",
+                        "docx",
+                        "xlsx"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "txt": {
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "attachment_id",
+                            "filename",
+                            "size_bytes",
+                            "sha256"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "ready"
+                            },
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        },
+                        "json": {
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "attachment_id",
+                            "filename",
+                            "size_bytes",
+                            "sha256"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "ready"
+                            },
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        },
+                        "html": {
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "attachment_id",
+                            "filename",
+                            "size_bytes",
+                            "sha256"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "ready"
+                            },
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        },
+                        "pdf": {
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "attachment_id",
+                            "filename",
+                            "size_bytes",
+                            "sha256"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "ready"
+                            },
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        },
+                        "docx": {
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "attachment_id",
+                            "filename",
+                            "size_bytes",
+                            "sha256"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "ready"
+                            },
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        },
+                        "xlsx": {
+                          "type": "object",
+                          "required": [
+                            "status",
+                            "attachment_id",
+                            "filename",
+                            "size_bytes",
+                            "sha256"
+                          ],
+                          "properties": {
+                            "status": {
+                              "const": "ready"
+                            },
+                            "attachment_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "filename": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "result_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "collection_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "source_artifacts": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "sha256"
+                        ],
+                        "properties": {
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          }
+                        }
+                      }
+                    },
+                    "facet_sha256s": {
+                      "type": "object",
+                      "required": [
+                        "observations",
+                        "coverage",
+                        "schema_counts"
+                      ],
+                      "properties": {
+                        "observations": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "coverage": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "schema_counts": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        }
+                      }
+                    },
+                    "calculator_sha256s": {
+                      "type": "object",
+                      "maxProperties": 4,
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.collection_sha256",
+                "other_key": "collection_result.collection.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.ontology_sha256",
+                "other_key": "collection_result.inspection.input_checksums.ontology_sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.fact_graph_sha256",
+                "other_key": "analysis_result.fact_graph.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.facet_sha256s.observations",
+                "other_key": "analysis_result.report_views.observations.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.facet_sha256s.coverage",
+                "other_key": "analysis_result.report_views.coverage.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.facet_sha256s.schema_counts",
+                "other_key": "analysis_result.report_views.schema_counts.sha256",
+                "operator": "equals"
+              },
+              {
+                "kind": "id_set_equals",
+                "key": "report_result.source_artifacts",
+                "id_field": "sha256",
+                "other_key": "analysis_result.query_results",
+                "other_id_field": "sha256"
+              },
+              {
+                "kind": "value_relation",
+                "key": "report_result.calculator_sha256s",
+                "other_key": "calculator_result.calculator_sha256s",
+                "operator": "equals"
+              }
+            ]
+          },
+          {
+            "id": "publish_report",
+            "type": "deploy",
+            "label": "Публикация HTML-отчёта",
+            "phase_label": "deployment",
+            "html_from": "report_result.formats.html.attachment_id"
+          },
+          {
+            "id": "end",
+            "type": "end"
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "approve_manifest"
+          },
+          {
+            "from": "approve_manifest",
+            "to": "design_ontology",
+            "condition": "approved"
+          },
+          {
+            "from": "approve_manifest",
+            "to": "end",
+            "condition": "rejected"
+          },
+          {
+            "from": "design_ontology",
+            "to": "ontology_ready"
+          },
+          {
+            "from": "ontology_ready",
+            "to": "approve_ontology",
+            "condition": "approved"
+          },
+          {
+            "from": "ontology_ready",
+            "to": "design_ontology",
+            "condition": "rejected"
+          },
+          {
+            "from": "approve_ontology",
+            "to": "extract_facts",
+            "condition": "approved"
+          },
+          {
+            "from": "approve_ontology",
+            "to": "design_ontology",
+            "condition": "rejected"
+          },
+          {
+            "from": "extract_facts",
+            "to": "extraction_complete"
+          },
+          {
+            "from": "extraction_complete",
+            "to": "assemble_collection",
+            "condition": "approved"
+          },
+          {
+            "from": "extraction_complete",
+            "to": "extract_facts",
+            "condition": "rejected"
+          },
+          {
+            "from": "assemble_collection",
+            "to": "collection_ready"
+          },
+          {
+            "from": "collection_ready",
+            "to": "analyze_collection",
+            "condition": "approved"
+          },
+          {
+            "from": "collection_ready",
+            "to": "assemble_collection",
+            "condition": "rejected"
+          },
+          {
+            "from": "analyze_collection",
+            "to": "analysis_ready"
+          },
+          {
+            "from": "analysis_ready",
+            "to": "design_calculators",
+            "condition": "approved"
+          },
+          {
+            "from": "design_calculators",
+            "to": "calculators_proposed"
+          },
+          {
+            "from": "calculators_proposed",
+            "to": "approve_calculators",
+            "condition": "approved"
+          },
+          {
+            "from": "calculators_proposed",
+            "to": "design_calculators",
+            "condition": "rejected"
+          },
+          {
+            "from": "approve_calculators",
+            "to": "build_calculators",
+            "condition": "approved"
+          },
+          {
+            "from": "approve_calculators",
+            "to": "design_calculators",
+            "condition": "rejected"
+          },
+          {
+            "from": "build_calculators",
+            "to": "calculators_ready"
+          },
+          {
+            "from": "calculators_ready",
+            "to": "render_report",
+            "condition": "approved"
+          },
+          {
+            "from": "calculators_ready",
+            "to": "build_calculators",
+            "condition": "rejected"
+          },
+          {
+            "from": "analysis_ready",
+            "to": "analyze_collection",
+            "condition": "rejected"
+          },
+          {
+            "from": "render_report",
+            "to": "report_ready"
+          },
+          {
+            "from": "report_ready",
+            "to": "publish_report",
+            "condition": "approved"
+          },
+          {
+            "from": "report_ready",
+            "to": "render_report",
+            "condition": "rejected"
+          },
+          {
+            "from": "publish_report",
+            "to": "end"
+          }
+        ]
+      }
+    ],
+    "tools": [],
+    "run_configurations": [],
+    "a2a_servers": []
+  }
+}

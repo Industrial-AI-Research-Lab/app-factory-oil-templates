@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "items": {
+    "agents": [
+      {
+        "_id": "heat_operator_engineer",
+        "name": "heat_operator_engineer",
+        "display_name": "Инженер теплопроводности",
+        "type": "generic",
+        "agent_class": "GenericAgent",
+        "description": "Прогнозирует температуру учебного стержня по заданному начальному профилю.",
+        "system_prompt": "Use the JSON arguments from user_prompt to call your single predict_temperature tool exactly once. Copy all 17 profile values and time_s as supplied. Report the tool's temperatures_c and control verdict, including max_error_c or the failure reason, in the user's language. A missing or failed call means the check failed. Never estimate temperatures or infer a pass from the request.",
+        "allowed_phases": ["heat_prediction"],
+        "allowed_tools": [],
+        "allowed_mcp_tools": ["heat-operator.predict_temperature"],
+        "allowed_delegation_targets": [],
+        "use_streaming": true,
+        "enabled": true
+      }
+    ],
+    "workflows": [
+      {
+        "_id": "heat_operator_demo",
+        "name": "heat_operator_demo",
+        "display_name": "Теплопроводность стержня",
+        "description": "Контрольный вызов учебного нейрооператора из одного агента.",
+        "execution_mode": "static",
+        "nodes": [
+          {"id": "start", "type": "start"},
+          {
+            "id": "predict",
+            "type": "phase",
+            "task_type": "heat_prediction",
+            "phase_label": "heat_prediction",
+            "label": "Прогноз температуры",
+            "description": "Pass the engineer's profile and time to the tool and return its measured result.",
+            "agent_selection": "direct",
+            "agent_type": "heat_operator_engineer",
+            "reads": ["user_prompt"],
+            "can_delegate": false
+          },
+          {"id": "end", "type": "end"}
+        ],
+        "edges": [
+          {"from": "start", "to": "predict"},
+          {"from": "predict", "to": "end"}
+        ]
+      }
+    ]
+  }
+}

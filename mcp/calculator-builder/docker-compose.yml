@@ -1,0 +1,44 @@
+name: calculator-builder-local
+services:
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${BUILDER_S3_ACCESS_KEY:?Set local object storage user}
+      MINIO_ROOT_PASSWORD: ${BUILDER_S3_SECRET_KEY:?Set local object storage password}
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+    volumes:
+      - models:/data
+  minio-init:
+    image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      - minio
+    environment:
+      AWS_ACCESS_KEY_ID: ${BUILDER_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${BUILDER_S3_SECRET_KEY}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'until mc alias set local http://minio:9000 "$$AWS_ACCESS_KEY_ID" "$$AWS_SECRET_ACCESS_KEY"; do sleep 1; done; mc mb --ignore-existing local/calculators'
+  builder:
+    build: ./server
+    image: calculator-builder:local
+    environment:
+      BUILDER_S3_ENDPOINT: http://minio:9000
+      BUILDER_S3_PUBLIC_ENDPOINT: http://127.0.0.1:19000
+      BUILDER_S3_BUCKET: calculators
+      BUILDER_S3_ACCESS_KEY: ${BUILDER_S3_ACCESS_KEY}
+      BUILDER_S3_SECRET_KEY: ${BUILDER_S3_SECRET_KEY}
+      MODEL_ALLOWED_ORIGINS: http://minio:9000
+      ALLOW_HTTP_MODELS: "true"
+      CALCULATOR_RUNTIME_IMAGE: calculator-runtime:1
+    ports:
+      - "127.0.0.1:18085:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+volumes:
+  models:

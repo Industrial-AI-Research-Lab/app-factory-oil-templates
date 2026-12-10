@@ -1,0 +1,29 @@
+services:
+  synthetic-data:
+    build:
+      context: ../synthetic-data/ipr4-supply
+    ports:
+      - "18091:8090"
+
+  supply-analytics:
+    build:
+      context: ./server
+    ports:
+      - "18082:8080"
+    environment:
+      PORT: "8080"
+      SUPPLY_DB_URL: http://synthetic-data:8090/supply.sqlite
+    depends_on:
+      - synthetic-data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1',8080),3); s.close()",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s

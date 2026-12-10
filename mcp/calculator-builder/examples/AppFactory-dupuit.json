@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "items": {
+    "agents": [
+      {
+        "allowed_tools": [],
+        "output_save_key": "calculator_demo_result",
+        "display_name": "Созданный калькулятор Дюпюи — локально",
+        "_id": "generated_calculator_demo",
+        "model": "openrouter/openai/gpt-4.1-mini",
+        "agent_class": "GenericAgent",
+        "allowed_mcp_tools": [
+          "gdl_get_calculator_spec",
+          "gdl_calculate",
+          "gdl_predict"
+        ],
+        "description": "Созданный калькулятор Дюпюи — локально",
+        "type": "generic",
+        "system_prompt": "Ты проверяешь созданный MCP-калькулятор Дюпюи. Прочитай gdl_get_calculator_spec. Вызови gdl_calculate и gdl_predict с входами пользователя или example из спецификации, если пользователь просит учебный пример. Покажи оба результата с единицами и ограничениями синтетической модели. Все числа бери из MCP. Если просят некорректные входы, передавай их без исправлений и покажи ошибку.",
+        "enabled": true,
+        "name": "generated_calculator_demo",
+        "step_limit": 12,
+        "allowed_phases": [
+          "calculator_demo"
+        ]
+      }
+    ],
+    "workflows": [
+      {
+        "max_iterations": 6,
+        "_id": "generated_calculator_demo",
+        "name": "generated_calculator_demo",
+        "run_timeout_seconds": 900,
+        "is_default": false,
+        "description": "Созданный калькулятор Дюпюи — локально",
+        "execution_mode": "static",
+        "edges": [
+          {
+            "to": "calculate",
+            "from": "start"
+          },
+          {
+            "to": "end",
+            "from": "calculate"
+          }
+        ],
+        "nodes": [
+          {
+            "type": "start",
+            "id": "start",
+            "can_delegate": false
+          },
+          {
+            "task_type": "calculator_demo",
+            "type": "phase",
+            "agent_selection": "direct",
+            "reads": [
+              "user_prompt"
+            ],
+            "phase_label": "calculator_demo",
+            "can_delegate": false,
+            "writes": [
+              "calculator_demo_result"
+            ],
+            "description": "Ты проверяешь созданный MCP-калькулятор Дюпюи. Прочитай gdl_get_calculator_spec. Вызови gdl_calculate и gdl_predict с входами пользователя или example из спецификации, если пользователь просит учебный пример. Покажи оба результата с единицами и ограничениями синтетической модели. Все числа бери из MCP. Если просят некорректные входы, передавай их без исправлений и покажи ошибку.",
+            "agent_type": "generated_calculator_demo",
+            "id": "calculate"
+          },
+          {
+            "type": "end",
+            "id": "end",
+            "can_delegate": false
+          }
+        ]
+      }
+    ]
+  }
+}
