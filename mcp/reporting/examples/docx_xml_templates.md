@@ -150,9 +150,9 @@ PUT результатов сам по себе не регистрирует о
 Из корня репозитория в PowerShell:
 
 ```powershell
-docker compose -f mcp/reporting/docker-compose.yml build reporting-tests
-docker compose -f mcp/reporting/docker-compose.yml run --rm reporting-tests python -m pytest mcp/reporting/server/tests/test_docx_templates.py mcp/reporting/server/tests/test_xml_templates.py mcp/reporting/server/tests/test_docx_xml_tools.py mcp/reporting/server/tests/test_docx_xml_capacity.py mcp/reporting/server/tests/test_docx_xml_models.py -q
-docker compose -f mcp/reporting/docker-compose.yml run --rm reporting-tests
+docker build --target test -f deploy/oil-mcp/reporting.Dockerfile -t reporting-test .
+docker run --rm --mount "type=bind,source=$PWD,target=/workspace,readonly" reporting-test python -m pytest mcp/reporting/server/tests/test_docx_templates.py mcp/reporting/server/tests/test_xml_templates.py mcp/reporting/server/tests/test_docx_xml_tools.py mcp/reporting/server/tests/test_docx_xml_capacity.py mcp/reporting/server/tests/test_docx_xml_models.py -q
+docker run --rm --mount "type=bind,source=$PWD,target=/workspace,readonly" reporting-test
 ```
 
 Backend upload-validation тестам нужны зависимости backend: пакет `storage`
