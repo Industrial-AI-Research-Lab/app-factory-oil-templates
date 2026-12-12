@@ -12,35 +12,22 @@
 
 ## Состав
 
-Раздел содержит полный исходный текст компонента прикладной шаблонизации. В состав входят пакеты конфигурации нефтегазовых ролей и процессов из каталогов docs/gas-oil и examples/configurations/oil-gas, службы MCP из каталогов mcp/planning (календарное планирование), mcp/supply-analytics (наличие материала к дате), mcp/reporting (отчёты по шаблонам), mcp/calculator-builder (конструктор калькуляторов), mcp/heat-operator (учебный нейрооператор), mcp/well-pad-monitoring (мониторинг куста), mcp/templates (эталоны служб MCP) и учебные данные mcp/synthetic-data/ipr4-supply, прототип диагностики куста experiments/well-pad-prototype, файлы развёртывания deploy/oil-mcp и проверка применения пакета конфигурации.
+Раздел содержит полный исходный текст компонента прикладной шаблонизации. В состав входят пакеты конфигурации нефтегазовых ролей и процессов из каталога examples/configurations/oil-gas, службы MCP из каталогов mcp/planning (календарное планирование), mcp/supply-analytics (наличие материала к дате), mcp/reporting (отчёты по шаблонам), mcp/calculator-builder (конструктор калькуляторов), mcp/heat-operator (учебный нейрооператор), mcp/well-pad-monitoring (мониторинг куста), mcp/templates (эталоны служб MCP) и учебные данные mcp/synthetic-data/ipr4-supply.
 
-Всего файлов: 512.
+Всего файлов: 465.
 
 | Каталог верхнего уровня | Файлов |
 |---|---|
-| `deploy` | 9 |
-| `docs` | 22 |
 | `examples` | 1 |
-| `experiments` | 14 |
-| `mcp` | 465 |
-| `src` | 1 |
+| `mcp` | 464 |
 
 ## Структура
 
 ```text
-deploy/  (файлов: 9)
-  oil-mcp/  (файлов: 9)
-docs/  (файлов: 22)
-  gas-oil/  (файлов: 22)
-    research-config/  (файлов: 19)
 examples/  (файлов: 1)
   configurations/  (файлов: 1)
     oil-gas/  (файлов: 1)
-experiments/  (файлов: 14)
-  ipr4-sql-supply-analytics/  (файлов: 3)
-  well-pad-prototype/  (файлов: 11)
-    config/  (файлов: 1)
-mcp/  (файлов: 465)
+mcp/  (файлов: 464)
   calculator-builder/  (файлов: 57)
     examples/  (файлов: 12)
     scripts/  (файлов: 3)
@@ -63,10 +50,8 @@ mcp/  (файлов: 465)
     docker/  (файлов: 25)
     remote/  (файлов: 17)
     zip/  (файлов: 28)
-  well-pad-monitoring/  (файлов: 26)
-    server/  (файлов: 24)
-src/  (файлов: 1)
-  tests/  (файлов: 1)
+  well-pad-monitoring/  (файлов: 25)
+    server/  (файлов: 23)
 ```
 
 ## Происхождение
