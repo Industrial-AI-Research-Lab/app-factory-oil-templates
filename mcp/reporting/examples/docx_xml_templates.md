@@ -147,21 +147,11 @@ PUT результатов сам по себе не регистрирует о
 
 ## Проверки
 
-Из корня репозитория в PowerShell:
+В каталоге `mcp/reporting/server` с установленными зависимостями из
+`requirements-test.txt` выполните проверки шаблонов DOCX и XML.
 
 ```powershell
-docker build --target test -f deploy/oil-mcp/reporting.Dockerfile -t reporting-test .
-docker run --rm --mount "type=bind,source=$PWD,target=/workspace,readonly" reporting-test python -m pytest mcp/reporting/server/tests/test_docx_templates.py mcp/reporting/server/tests/test_xml_templates.py mcp/reporting/server/tests/test_docx_xml_tools.py mcp/reporting/server/tests/test_docx_xml_capacity.py mcp/reporting/server/tests/test_docx_xml_models.py -q
-docker run --rm --mount "type=bind,source=$PWD,target=/workspace,readonly" reporting-test
-```
-
-Backend upload-validation тестам нужны зависимости backend: пакет `storage`
-импортирует MongoDB-модули даже для проверки файлов. Используйте отдельный образ,
-не добавляя эти зависимости в переносимый Reporting:
-
-```powershell
-docker build -f deploy/AppFactory/backend.Dockerfile -t AppFactory-template-upload-tests .
-docker run --rm --entrypoint python AppFactory-template-upload-tests -m pytest --noconftest /app/src/tests/test_jinja_upload_validation.py /app/src/tests/test_docx_template_upload_validation.py -q
+python -m pytest tests/test_docx_templates.py tests/test_xml_templates.py tests/test_docx_xml_tools.py tests/test_docx_xml_capacity.py tests/test_docx_xml_models.py -q
 ```
 
 Приёмка на dev с корпоративным бланком: сравнить оформление в Word, проверить

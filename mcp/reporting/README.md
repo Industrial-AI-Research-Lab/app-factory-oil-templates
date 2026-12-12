@@ -55,34 +55,10 @@ chart in PDF. The canonical `report.json` then includes the structured
 
 ## Run
 
-The image and Compose service live in `deploy/oil-mcp`: `reporting.Dockerfile`
-and the `reporting-mcp` service of `deploy/oil-mcp/docker-compose.yml`. Docker
-with Linux containers and Docker Compose v2 are required. Run the commands
-from the repository root. `render-runtime-env.sh` writes `reporting.env`, which
-sets `REPORTING_UPLOAD_ALLOWED_ORIGINS` from
-`OIL_MCP_OBJECT_STORAGE_ALLOWED_ORIGINS`:
-
-```bash
-export OIL_MCP_SOURCE="$PWD"
-export OIL_MCP_RUNTIME_ENV_DIR="$(mktemp -d)"
-export OIL_MCP_OBJECT_STORAGE_ALLOWED_ORIGINS="https://storage.example.com"
-bash deploy/oil-mcp/render-runtime-env.sh "$OIL_MCP_RUNTIME_ENV_DIR" reporting
-docker compose -f deploy/oil-mcp/docker-compose.yml up -d --build --wait reporting-mcp
-```
-
-The service joins the external `AppFactory-lab_internal` network, which must
-exist (see `deploy/oil-mcp/README.md`).
-
-On `AppFactory-lab_internal` the Streamable HTTP endpoint is
-`http://reporting-mcp:8004/mcp`; Compose publishes it on the host as
-`http://127.0.0.1:8024/mcp` by default (`OIL_MCP_BIND_ADDRESS` and
-`OIL_MCP_REPORTING_PORT` override the address and port). Replace the example
-storage origin with your actual origin; this is
-an allowlist, not a storage connection string. The service can start with an
-empty allowlist, but rejects report requests until origins are configured.
-`ALLOW_INSECURE_OBJECT_STORAGE=true` permits HTTP storage for local testing;
-HTTPS is required by default. The service does
-not require AppFactory, MongoDB, S3, Tavily, or other provider credentials.
+From `mcp/reporting/server`, install the dependencies in `requirements.txt`
+and the native libraries and fonts required by WeasyPrint. Configure the
+allowed storage origins in `REPORTING_UPLOAD_ALLOWED_ORIGINS`, then run
+`python -m app.server`. The MCP endpoint listens on port 8004 at `/mcp`.
 Rendering has a 180-second deadline. Every signed PUT gets a separate 30-second
 deadline (`UPLOAD_DEADLINE_SECONDS` in `app/config.py`), and the tool-level
 budget of 460 seconds (`TOOL_TIMEOUT_SECONDS`) reserves time for all eight
@@ -95,34 +71,10 @@ terminated without discarding formats that already completed.
 
 ## Verify
 
-Build and run the test stage of the same Dockerfile. It installs Node.js and
-expects the repository mounted read-only at `/workspace`, with the service
-directory on `PYTHONPATH`. Pytest's cache is disabled so the checkout remains
-read-only:
-
-```powershell
-docker build --target test -f deploy/oil-mcp/reporting.Dockerfile -t reporting-test .
-docker run --rm --mount "type=bind,source=$PWD,target=/workspace,readonly" reporting-test
-```
-
-Both stages include Pango/HarfBuzz and DejaVu/Liberation fonts. Building the
-runtime stage renders a small real PDF to check the native dependencies. The
-package list follows the [WeasyPrint 66 installation guide](https://doc.courtbouillon.org/weasyprint/v66.0/first_steps.html#debian-11).
-The production stage runs as an unprivileged user; Compose provides a
-read-only root filesystem and a writable `/tmp` for isolated render workers.
-
-`tests/test_calc_js_mirror.py` drives `calc_formula.js` through `node` and
-compares every outcome with Domain MCP's `formula.py`, loaded from the same
-checkout (`mcp/domain-research/server/app/calculators/formula.py`), so the
-cases follow that module's limits and function table. It self-skips when
-`node` is not on `PATH` and otherwise must run, not skip; in the test image
-it runs.
-
-With the service running, discovery can be checked inside its container:
-
-```powershell
-docker compose -f deploy/oil-mcp/docker-compose.yml exec reporting-mcp fastmcp list http://127.0.0.1:8004/mcp --json --input-schema
-```
+From `mcp/reporting/server`, install `requirements-test.txt`. Run
+`python -m pytest tests/test_report_template_builder.py` to check template generation.
+With the service running, inspect its tools with
+`fastmcp list http://127.0.0.1:8004/mcp --json --input-schema`.
 
 Supported outputs are TXT, JSON, CSV, HTML, PDF, DOCX, XLSX, and XML. HTML reports
 are self-contained and do not load scripts, fonts, styles, or graph libraries
